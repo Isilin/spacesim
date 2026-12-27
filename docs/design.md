@@ -3990,7 +3990,7 @@ joueur à chaque tick. À corriger avant toute mise en ligne.
   automatiquement (à la suppression de la branche, plus un balayage hebdomadaire).
 - [x] **52.8** — Relevés sur le VPS (mémoire, durée de tick, écritures) et restauration de
   sauvegarde essayée pour de vrai.
-- [ ] **52.9** — Ouverture officielle, **sur feu vert explicite seulement** : amorçage unique,
+- [x] **52.9** — Ouverture officielle, **sur feu vert explicite seulement** : amorçage unique,
   retrait de `SPACESIM_BOOTSTRAP`, rôle admin, décision sur l'inscription ouverte.
 
 ### Ce que les relevés ont dit (27/12/2026)
@@ -4006,5 +4006,16 @@ même VPS, avec huit comptes de charge.
 - **Restauration** : `pg_dump` en 0,4 s (1,2 Mo), `pg_restore` dans un Postgres neuf en 0,5 s, mêmes
   nombres de lignes dans toutes les tables, et un serveur repart dessus à la même partie.
 
-Restent à faire avant 52.9 : la sauvegarde planifiée de Coolify vers S3 sur la base officielle, et une
-restauration depuis ce fichier-là. L'essai ci-dessus partait d'un `pg_dump` lancé à la main.
+L'essai ci-dessus partait d'un `pg_dump` lancé à la main ; il a été refait depuis la sauvegarde
+planifiée de la base officielle, retéléchargée de S3 : carte identique, et un serveur repart dessus.
+
+### L'ouverture (27/12/2026)
+
+L'univers officiel est né en version 0.2.0 sur `spacesim.isilinbn.fr` : quatre galaxies, 1 659
+systèmes, trois empires PNJ, et un empire humain sans compte que le premier inscrit a repris.
+`SPACESIM_BOOTSTRAP` a été retiré aussitôt, et le serveur a redémarré sur la même partie.
+
+- **Inscriptions fermées** (`REGISTRATION_CLOSED=1`) : `/auth/register` répond 403, la connexion
+  reste ouverte. Pour rouvrir, retirer la variable dans Coolify et redéployer.
+- **Rôle admin** : donné à la main, par un UPDATE sur `accounts.role`.
+- **Sauvegarde** : chaque nuit vers S3, trente exemplaires gardés.
