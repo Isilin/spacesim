@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { db, schema } from "../../../db/index.js";
 import { GameEngine } from "../../../game.js";
 import { buildApp } from "../../app.js";
+import { send } from "../../test-client.js";
 import { registerTestAccount, setTestRole } from "./test-helpers.js";
 
 beforeEach(async () => {
@@ -14,7 +15,7 @@ describe("/api/admin/accounts", () => {
   it("un compte joueur ne peut pas lister les comptes (403)", async () => {
     const app = await buildApp(await GameEngine.loadOrBootstrap());
     const { token } = await registerTestAccount(app, "pilote@exemple.fr");
-    const res = await app.inject({
+    const res = await send(app, {
       method: "GET",
       url: "/api/admin/accounts",
       headers: { authorization: `Bearer ${token}` },
@@ -30,7 +31,7 @@ describe("/api/admin/accounts", () => {
     );
     await setTestRole(accountId, "moderator");
     await registerTestAccount(app, "pilote@exemple.fr");
-    const res = await app.inject({
+    const res = await send(app, {
       method: "GET",
       url: "/api/admin/accounts",
       headers: { authorization: `Bearer ${token}` },
@@ -54,7 +55,7 @@ describe("/api/admin/accounts", () => {
     await setTestRole(accountId, "admin");
     await registerTestAccount(app, "alice@exemple.fr");
     await registerTestAccount(app, "bob@exemple.fr");
-    const res = await app.inject({
+    const res = await send(app, {
       method: "GET",
       url: "/api/admin/accounts?query=alice",
       headers: { authorization: `Bearer ${token}` },
@@ -71,7 +72,7 @@ describe("/api/admin/accounts", () => {
       "admin@exemple.fr",
     );
     await setTestRole(accountId, "admin");
-    const res = await app.inject({
+    const res = await send(app, {
       method: "GET",
       url: "/api/admin/accounts?limit=abc",
       headers: { authorization: `Bearer ${token}` },
@@ -90,7 +91,7 @@ describe("/api/admin/accounts", () => {
       app,
       "pilote@exemple.fr",
     );
-    const res = await app.inject({
+    const res = await send(app, {
       method: "GET",
       url: `/api/admin/accounts/${pilotId}`,
       headers: { authorization: `Bearer ${token}` },
@@ -110,7 +111,7 @@ describe("/api/admin/accounts", () => {
       "admin@exemple.fr",
     );
     await setTestRole(accountId, "admin");
-    const res = await app.inject({
+    const res = await send(app, {
       method: "GET",
       url: "/api/admin/accounts/id-inconnu",
       headers: { authorization: `Bearer ${token}` },

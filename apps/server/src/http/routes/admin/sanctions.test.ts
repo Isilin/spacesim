@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { db, schema } from "../../../db/index.js";
 import { GameEngine } from "../../../game.js";
 import { buildApp } from "../../app.js";
+import { send, type TestApp } from "../../test-client.js";
 import { registerTestAccount, setTestRole } from "./test-helpers.js";
 
 beforeEach(async () => {
@@ -12,12 +13,12 @@ beforeEach(async () => {
 });
 
 async function sanction(
-  app: Awaited<ReturnType<typeof buildApp>>,
+  app: TestApp,
   adminToken: string,
   accountId: string,
   body: Record<string, unknown>,
 ) {
-  return app.inject({
+  return send(app, {
     method: "POST",
     url: `/api/admin/accounts/${accountId}/sanctions`,
     headers: { authorization: `Bearer ${adminToken}` },
@@ -113,7 +114,7 @@ describe("/api/admin/accounts/:id/sanctions", () => {
     expect(body.sanctionStatus.active).toBe(false);
     expect(body.sanctionHistory).toHaveLength(1);
 
-    const login = await app.inject({
+    const login = await send(app, {
       method: "POST",
       url: "/auth/login",
       payload: { email: "cible@exemple.fr", password: "orbite-basse-42" },
@@ -147,7 +148,7 @@ describe("/api/admin/accounts/:id/sanctions", () => {
     });
     expect(body.activeSessions).toBe(0);
 
-    const login = await app.inject({
+    const login = await send(app, {
       method: "POST",
       url: "/auth/login",
       payload: { email: "cible@exemple.fr", password: "orbite-basse-42" },
@@ -179,7 +180,7 @@ describe("/api/admin/accounts/:id/sanctions", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().sanctionStatus.kind).toBe("suspend");
 
-    const blocked = await app.inject({
+    const blocked = await send(app, {
       method: "POST",
       url: "/auth/login",
       payload: { email: "cible@exemple.fr", password: "orbite-basse-42" },
@@ -187,7 +188,7 @@ describe("/api/admin/accounts/:id/sanctions", () => {
     expect(blocked.statusCode).toBe(401);
 
     await new Promise((resolve) => setTimeout(resolve, 2200));
-    const allowed = await app.inject({
+    const allowed = await send(app, {
       method: "POST",
       url: "/auth/login",
       payload: { email: "cible@exemple.fr", password: "orbite-basse-42" },
@@ -217,7 +218,7 @@ describe("/api/admin/accounts/:id/sanctions", () => {
     });
     expect(unban.json().sanctionStatus.active).toBe(false);
 
-    const login = await app.inject({
+    const login = await send(app, {
       method: "POST",
       url: "/auth/login",
       payload: { email: "cible@exemple.fr", password: "orbite-basse-42" },
@@ -271,7 +272,7 @@ describe("/api/admin/accounts/:id/sanctions", () => {
       "admin@exemple.fr",
     );
     await setTestRole(adminId, "admin");
-    const audit = await app.inject({
+    const audit = await send(app, {
       method: "GET",
       url: "/api/admin/audit",
       headers: { authorization: `Bearer ${adminToken}` },
