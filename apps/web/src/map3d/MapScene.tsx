@@ -1033,6 +1033,9 @@ export function MapScene({
         hostRef={hostRef}
         overlayRef={overlayRef}
         onPointerMissed={(event) => {
+          // Le bouton droit déplace la vue, il ne désigne rien. Linux et macOS émettent
+          // `contextmenu` dès l'APPUI : le glissement effaçait la sélection avant de commencer.
+          if (event.type === "contextmenu") return;
           // Le rayon n'a rien rencontré de cliquable. Avant de conclure au vide, on laisse sa
           // chance à la tolérance : la moitié du contenu d'un système n'a aucune géométrie
           // cliquable, et le reste ne fait que quelques pixels en dézoomant.
