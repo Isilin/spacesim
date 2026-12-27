@@ -2,7 +2,8 @@ name: Preview cleanup
 
 # Vercel ne supprime jamais les previews : elles s'accumulent jusqu'à la limite du compte. Chaque
 # passage ne garde que la dernière de chaque branche encore vivante. Il a lieu à la suppression
-# d'une branche, et chaque lundi pour rattraper le reste.
+# d'une branche, et chaque lundi pour rattraper le reste. GitHub ne lance ces deux événements que
+# depuis la branche par défaut : elle doit rester `develop`.
 #
 # Demande le secret VERCEL_TOKEN et les variables VERCEL_PROJECT_ID et VERCEL_TEAM_ID. Sans eux, il
 # ne fait qu'avertir.
