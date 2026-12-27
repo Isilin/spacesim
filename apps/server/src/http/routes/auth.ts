@@ -37,6 +37,8 @@ export function registerAuthRoutes(app: App, engine: GameEngine): void {
   const strict = () => rateLimit(config.authRateLimitMax);
 
   app.post("/auth/register", strict(), async (c) => {
+    if (config.registrationClosed)
+      return c.json({ error: "Les inscriptions sont fermées" }, 403);
     const { email, password, empireName } = await readBody<{
       email: string;
       password: string;

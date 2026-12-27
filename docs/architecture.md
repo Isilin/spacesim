@@ -170,7 +170,7 @@ chaque route (`contract.test.ts` parcourt la spec et échoue si une route l'oubl
 Validé par Zod au premier import (erreurs lisibles immédiatement plutôt que des `undefined`
 silencieux) : `PORT`, `DATABASE_URL` (`postgres://…` en prod, sinon `SPACESIM_DB`/chemin
 PGlite), `NODE_ENV`, `LOG_LEVEL`, `CORS_ORIGIN`, `RATE_LIMIT_MAX`, `TRUST_PROXY`, `CLIENTS_DIR`, `DEV_ROUTES`,
-`SPACESIM_BOOTSTRAP` — convention `z.enum(["0","1"])` pour les flags booléens. Les routes
+`REGISTRATION_CLOSED`, `SPACESIM_BOOTSTRAP` — convention `z.enum(["0","1"])` pour les flags booléens. Les routes
 `/dev/*` sont à double verrou : jamais actives en prod sauf `DEV_ROUTES=1` explicite.
 Quotas, CORS, en-têtes de sécurité et taille de corps se posent dans `http/app.ts`. Les requêtes
 ne sont pas journalisées, seulement les erreurs, et sans leur chaîne de requête : `/ws?session=`
