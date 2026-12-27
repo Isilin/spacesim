@@ -1,14 +1,14 @@
 import type { RoleId } from "@spacesim/protocol";
 import { eq } from "drizzle-orm";
-import type { FastifyInstance } from "fastify";
 import { db, schema } from "../../../db/index.js";
+import { send, type TestApp } from "../../test-client.js";
 
 /** Inscrit un compte de test (via l'API HTTP réelle) et renvoie son jeton + son id. */
 export async function registerTestAccount(
-  app: FastifyInstance,
+  app: TestApp,
   email: string,
 ): Promise<{ token: string; accountId: string }> {
-  const res = await app.inject({
+  const res = await send(app, {
     method: "POST",
     url: "/auth/register",
     payload: { email, password: "orbite-basse-42" },

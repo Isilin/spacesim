@@ -9,17 +9,16 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.8",
-    "@fastify/cors": "^11.3.0",
-    "@fastify/helmet": "^13.1.1",
-    "@fastify/rate-limit": "^11.2.0",
-    "@fastify/swagger": "^9.8.1",
-    "@fastify/websocket": "^11.0.0",
+    "@hono/node-server": "^2.2.0",
+    "@hono/zod-openapi": "^1.7.0",
     "@spacesim/protocol": "workspace:*",
     "@spacesim/shared": "workspace:*",
     "drizzle-orm": "^0.45.2",
-    "fastify": "^5.12.3",
-    "fastify-type-provider-zod": "^7.0.0",
+    "hono": "^5.0.6",
     "pg": "^8.23.0",
+    "pino": "^10.4.0",
+    "tsx": "^4.23.13",
+    "ws": "^8.21.3",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -28,8 +27,6 @@
     "@types/ws": "^8.5.13",
     "autocannon": "^8.0.0",
     "drizzle-kit": "^0.31.10",
-    "tsx": "^4.23.13",
-    "typescript": "catalog:",
-    "ws": "^8.21.3"
+    "typescript": "catalog:"
   }
 }

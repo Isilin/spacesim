@@ -38,7 +38,9 @@ fi
 version_output="$(vp --version 2>/dev/null)" || fail "vp --version a échoué"
 
 cli="$(echo "$version_output" | awk 'NR==1 { sub(/^v/, "", $2); print $2 }')"
-bundled_vitest="$(echo "$version_output" | awk '$1 == "vitest" { sub(/^v/, "", $2); print $2 }')"
+# Avant la première installation, `vp` répond « vitest  Not installed » : ce n'est pas une version,
+# et la prendre pour telle empêchait tout conteneur aux volumes neufs de démarrer.
+bundled_vitest="$(echo "$version_output" | awk '$1 == "vitest" && $2 ~ /^v?[0-9]/ { sub(/^v/, "", $2); print $2 }')"
 
 # --- 1. Le CLI de l'image contre celui que déclare le dépôt.
 want_cli="$(declared vite-plus)"
@@ -77,4 +79,4 @@ if [ -n "$want_coverage" ] && [ -n "$bundled_vitest" ]; then
   fi
 fi
 
-echo "check-toolchain: vite-plus $cli, vitest $bundled_vitest — accord vérifié"
+echo "check-toolchain: vite-plus $cli, vitest ${bundled_vitest:-pas encore installé} — accord vérifié"

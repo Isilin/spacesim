@@ -2,7 +2,7 @@
 
 ## Statut
 
-Accepté
+Remplacé par [0025](0025-hono-comme-couche-http.md)
 
 ## Contexte
 

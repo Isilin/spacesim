@@ -132,8 +132,8 @@ services:
              pnpm --filter @spacesim/web e2e"
     profiles: ["tools"]
 
-  # Serveur de jeu en conditions de PRODUCTION (chantier 49). Image autonome, sans bind
-  # mount ni volume de node_modules : c'est ce qui rend le chemin reproductible ailleurs.
+  # L'image de PRODUCTION (chantiers 49 et 52.5) : serveur, client joueur sur / et admin sur
+  # /admin, sans bind mount ni volume de node_modules. C'est celle qui part en ligne.
   #
   #   docker compose --profile prod up server_prod
   #

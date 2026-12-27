@@ -6,6 +6,7 @@ updates:
   # concurrentes sur les mêmes montées majeures déjà en cours à la main.
   - package-ecosystem: "npm"
     directory: "/"
+    target-branch: develop
     schedule:
       interval: "weekly"
     # Le défaut est de cinq. Il a été atteint le 4 août et n'a plus bougé : cinq PR
@@ -22,6 +23,7 @@ updates:
 
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: develop
     schedule:
       interval: "weekly"
 
@@ -32,10 +34,12 @@ updates:
   # ne lit pas les fichiers Compose, et `docker-compose` ne lit pas les Dockerfile.
   - package-ecosystem: "docker"
     directory: "/"
+    target-branch: develop
     schedule:
       interval: "weekly"
 
   - package-ecosystem: "docker-compose"
     directory: "/"
+    target-branch: develop
     schedule:
       interval: "weekly"

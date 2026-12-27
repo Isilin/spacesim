@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "corepack enable pnpm && pnpm install --frozen-lockfile",
+  "buildCommand": "VITE_WS_ORIGIN=wss://spacesim-dev.isilinbn.fr pnpm exec vp run -F @spacesim/web build",
+  "outputDirectory": "apps/web/dist",
+  "git": {
+    "deploymentEnabled": {
+      "main": false,
+      "develop": false,
+      "dependabot/**": false,
+      "release-please--**": false
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(api|auth)/:path*",
+      "destination": "https://spacesim-dev.isilinbn.fr/$1/:path*"
+    },
+    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+  ]
+}

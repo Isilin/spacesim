@@ -12,3 +12,8 @@
 *.yaml text eol=lf
 *.yml text eol=lf
 *.css text eol=lf
+# `vp fmt` contrôle aussi ces fichiers : extraits en CRLF sous Windows, ils faisaient échouer
+# `vp check` sur un clone neuf, sans aucun changement.
+*.mjs text eol=lf
+*.html text eol=lf
+Dockerfile* text eol=lf

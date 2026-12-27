@@ -2,7 +2,9 @@
 
 ## Statut
 
-Accepté
+Accepté — amendé au chantier 52.5 : l'image part de `node:26-slim`, sans la chaîne Vite+ ni les
+dépendances de développement, et `tsx` est une dépendance d'exécution. La tâche `start` a disparu.
+Le serveur tourne toujours depuis ses sources.
 
 ## Contexte
 

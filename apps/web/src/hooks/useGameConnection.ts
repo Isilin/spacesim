@@ -33,7 +33,11 @@ export function useGameConnection(
     const connect = () => {
       const protocol = location.protocol === "https:" ? "wss" : "ws";
       const query = `?session=${encodeURIComponent(sessionToken)}`;
-      socket = new WebSocket(`${protocol}://${location.host}/ws${query}`);
+      // Une preview Vercel est servie sans son serveur, et Vercel ne relaie pas les WebSockets :
+      // elle se connecte directement au serveur de dev (voir vercel.json).
+      const origin =
+        import.meta.env.VITE_WS_ORIGIN ?? `${protocol}://${location.host}`;
+      socket = new WebSocket(`${origin}/ws${query}`);
       socket.onopen = () => {
         retryCount = 0;
         useGameStore.getState().setConnected(true);

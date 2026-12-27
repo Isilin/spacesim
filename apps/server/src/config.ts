@@ -30,6 +30,14 @@ const EnvSchema = z.object({
     .default("development"),
   LOG_LEVEL: z.string().min(1).default("warn"),
   CORS_ORIGIN: z.string().min(1).default("http://localhost:5173"),
+  /**
+   * Derrière un proxy inverse, l'adresse de la socket est celle du proxy : tous les joueurs
+   * partageraient un seul quota. À n'activer QUE derrière un proxy qui écrit lui-même
+   * `X-Forwarded-For`, sans quoi n'importe qui choisit son adresse.
+   */
+  TRUST_PROXY: z.enum(["0", "1"]).optional(),
+  /** Dossier des clients construits (`web/`, `admin/`). Absent : le serveur ne sert que l'API. */
+  CLIENTS_DIR: z.string().min(1).optional(),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
   /**
    * Quota des routes d'authentification, par IP et par minute (chantier 20.5). Défaut
@@ -72,6 +80,8 @@ export const config = {
   nodeEnv: env.NODE_ENV,
   logLevel: env.LOG_LEVEL,
   corsOrigin: env.CORS_ORIGIN,
+  trustProxy: env.TRUST_PROXY === "1",
+  clientsDir: env.CLIENTS_DIR,
   rateLimitMax: env.RATE_LIMIT_MAX,
   authRateLimitMax: env.AUTH_RATE_LIMIT_MAX,
   /** Routes `/dev/*` : jamais en prod sauf override explicite (double verrou, chantier 20.5). */

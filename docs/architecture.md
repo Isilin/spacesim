@@ -20,7 +20,7 @@ Workspaces pnpm, TypeScript partout :
   tirés (`list_files`/`get_file`) et implémentés en camelCase CSS Modules — le seed reste la
   référence visuelle, pas le gabarit d'implémentation littéral — puis repoussés en preview pour
   revue.
-- **`apps/server`** — Fastify + WebSocket, moteur de tick, Postgres (Drizzle en prod, PGlite en
+- **`apps/server`** — Hono + WebSocket, moteur de tick, Postgres (Drizzle en prod, PGlite en
   tests). Serveur autoritaire.
 - **`apps/web`** — client joueur, React + Vite + React Router, port 5173. État poussé par
   WebSocket centralisé dans un store Zustand (`state/game-store.ts`), navigation par URL
@@ -160,8 +160,8 @@ POST /dev/armfleet     {"empireId": "…", "systemId": "…", "ships": {…}} # 
 
 ### `/api/admin/*`
 
-Même socle de services applicatifs que l'API publique. Garde Fastify `adminGuard`
-(fail-closed si une route omet son `adminAction`), matrice `ROLE_PERMISSIONS`
+Même socle de services applicatifs que l'API publique. Garde `requires(action)` sur
+chaque route (`contract.test.ts` parcourt la spec et échoue si une route l'oublie), matrice `ROLE_PERMISSIONS`
 (`packages/protocol/src/admin.ts`), audit des mutations (pas des lectures) dans
 `admin_audit_log`.
 
@@ -169,11 +169,12 @@ Même socle de services applicatifs que l'API publique. Garde Fastify `adminGuar
 
 Validé par Zod au premier import (erreurs lisibles immédiatement plutôt que des `undefined`
 silencieux) : `PORT`, `DATABASE_URL` (`postgres://…` en prod, sinon `SPACESIM_DB`/chemin
-PGlite), `NODE_ENV`, `LOG_LEVEL`, `CORS_ORIGIN`, `RATE_LIMIT_MAX`, `DEV_ROUTES`,
+PGlite), `NODE_ENV`, `LOG_LEVEL`, `CORS_ORIGIN`, `RATE_LIMIT_MAX`, `TRUST_PROXY`, `CLIENTS_DIR`, `DEV_ROUTES`,
 `SPACESIM_BOOTSTRAP` — convention `z.enum(["0","1"])` pour les flags booléens. Les routes
 `/dev/*` sont à double verrou : jamais actives en prod sauf `DEV_ROUTES=1` explicite.
-`@fastify/rate-limit` et `@fastify/cors` sont enregistrés dans `http/app.ts` ; les logs pino
-masquent l'en-tête `authorization`.
+Quotas, CORS, en-têtes de sécurité et taille de corps se posent dans `http/app.ts`. Les requêtes
+ne sont pas journalisées, seulement les erreurs, et sans leur chaîne de requête : `/ws?session=`
+porte un jeton.
 
 Sauvegarde de l'univers officiel : `scripts/backup.sh` (`pg_dump -Fc`, horodaté) — voir
 l'en-tête du script pour l'usage exact (y compris via `docker compose exec postgres` en dev, le
@@ -204,14 +205,36 @@ dans `node_modules/.pnpm-store` et qu'une tête déjà réattribuée peut garder
 Deux volumes s'ajoutent : `vp_toolchain` (sinon Node serait retéléchargé à chaque `run`) et le
 cache navigateur, passé de `/root` à `/home/vp`.
 
-**Mise en production du serveur** (chantier 49) : `Dockerfile.server` construit une image
-autonome — sans bind mount ni volume de `node_modules` — qui exécute les SOURCES via la
-tâche `start` (`tsx src/index.ts`). Le serveur n'est pas empaqueté, et ne le sera pas :
-voir [ADR 0023](adr/0023-le-serveur-tourne-depuis-ses-sources.md) pour les six obstacles.
-Le service Compose `server_prod` (profil `prod`) le fait tourner localement contre le
-Postgres de dev. `NODE_ENV=production` fait passer le boot par `GameEngine.load()` : sur
-une base vide, le démarrage échoue — créer l'univers demande `SPACESIM_BOOTSTRAP=1`
-explicite. Un job de CI vérifie les deux moitiés à chaque PR.
+**Mise en production** (chantiers 49 et 52) : `Dockerfile.server` construit une seule image, qui
+sert le jeu sur `/`, l'admin sur `/admin` et l'API. Les clients sont construits, le serveur
+exécute ses SOURCES par `tsx` : voir
+[ADR 0023](adr/0023-le-serveur-tourne-depuis-ses-sources.md) pour les six obstacles à un
+bundle. Le service Compose `server_prod` (profil `prod`) la fait tourner contre le Postgres de
+dev. `scripts/smoke-image.sh <image>` la prouve sur un Postgres jetable, en local comme en CI.
+
+- **Amorçage** : `NODE_ENV=production` fait passer le boot par `GameEngine.load()`. Sur une base
+  vide, le démarrage échoue ; créer l'univers demande `SPACESIM_BOOTSTRAP=1`, à retirer ensuite
+  (le serveur refuse aussi de démarrer avec ce drapeau sur un univers existant).
+- **Un seul serveur par univers** : `db/universe-lock.ts` prend un verrou consultatif Postgres
+  avant toute écriture. Un second serveur attend trente secondes, puis renonce. Un serveur qui
+  perd son verrou s'arrête. L'hébergeur ne doit donc pas faire se chevaucher deux versions.
+- **Arrêt** : sur SIGTERM, le serveur ferme les connexions, écrit ce que la mémoire tient encore,
+  puis sort. `node` est le processus principal de l'image pour recevoir ce signal.
+- **`TRUST_PROXY=1`** derrière un proxy inverse, et seulement là : les quotas lisent alors la
+  dernière adresse de `X-Forwarded-For`.
+
+**Livraison** (chantier 52.6) : les PR se fusionnent dans `develop`, et `main` ne contient que des
+versions publiées. `deploy.yml` construit l'image sur GitHub Actions, la pousse sur GHCR et
+demande à Coolify de la tirer : `develop` met à jour `spacesim-dev`, une release met à jour la
+production. Revenir en arrière, c'est relancer ce workflow à la main avec l'ancien tag. Dans
+Coolify, l'application doit porter un nom de conteneur fixe : deux versions ne peuvent pas se
+chevaucher (voir le verrou plus haut).
+
+**Previews** (chantier 52.7) : Vercel construit le client joueur de chaque PR (`vercel.json`) et le
+branche sur `spacesim-dev`, donc sur un vrai univers partagé. HTTP passe par une réécriture, le
+WebSocket va directement au serveur (`VITE_WS_ORIGIN`), que Vercel ne relaie pas. Une PR qui
+change aussi le serveur ou le protocole ne se juge donc pas sur sa preview.
+`preview-cleanup.yml` ne garde que la dernière preview de chaque branche vivante.
 
 Pas de Node/pnpm natif attendu sur l'hôte : `node_modules` vivent dans des volumes nommés
 (binaires Linux isolés de l'hôte Windows) — **les huit paquets**, `packages/ui` et

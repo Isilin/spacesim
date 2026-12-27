@@ -14,7 +14,7 @@ Design et roadmap : [docs/design.md](docs/design.md). Référence technique prof
   runtime.
 - `packages/protocol` — contrats HTTP/WS, schémas Zod. Dépend de `shared`, jamais l'inverse.
 - `packages/ui` — design system HUD (CSS Modules), agnostique de `game-store`/`protocol`.
-- `apps/server` — Fastify + WebSocket, moteur de tick, Postgres. Serveur autoritaire, toute la
+- `apps/server` — Hono + WebSocket, moteur de tick, Postgres. Serveur autoritaire, toute la
   simulation vit ici.
 - `apps/web` — client joueur (port 5173).
 - `apps/admin` — client d'administration (port 5174), mêmes `protocol`/`ui`, auth identique
@@ -47,7 +47,7 @@ Design et roadmap : [docs/design.md](docs/design.md). Référence technique prof
   épingle), le format, le lint type-aware et l'orchestration. Il n'y a plus ni Biome, ni
   `pnpm -r`, ni `tsc --noEmit`. Voir [ADR 0022](docs/adr/0022-vite-plus-comme-chaine-unique.md).
 - **Le serveur n'est pas empaqueté** — il tourne depuis ses sources, y compris en
-  production (`Dockerfile.server`, tâche `start`). Six obstacles écartent le bundling ;
+  production (`Dockerfile.server`, qui porte aussi les deux clients construits). Six obstacles écartent le bundling ;
   la porte de réouverture est `vp pack` sur les paquets du workspace. Voir
   [ADR 0023](docs/adr/0023-le-serveur-tourne-depuis-ses-sources.md).
 - Code en anglais, UI en français.
@@ -61,6 +61,9 @@ Design et roadmap : [docs/design.md](docs/design.md). Référence technique prof
    du code adjacent sans objectif explicite.
 4. **Piloter par des objectifs vérifiables** : définir le comportement à préserver et le test
    qui le prouve avant une extraction ; exécuter ce test avant et après.
+
+Les PR visent `develop` ; `main` n'avance que par une release (release-please). Un titre de PR suit la
+convention des commits (`feat(web): …`), le CHANGELOG en est tiré.
 
 ## Commandes
 
@@ -87,7 +90,7 @@ docker compose run --rm test       # tests unitaires
 docker compose run --rm typecheck
 docker compose run --rm e2e        # Playwright (contre un BUILD, pas le serveur de dev)
 
-docker compose --profile prod up server_prod   # le serveur en conditions de production
+docker compose --profile prod up server_prod   # l'image de production : jeu sur /, admin sur /admin
 ```
 
 Les services `test`/`typecheck`/`e2e`/`loadtest` sont en profil `tools` : après toute

@@ -1,56 +1,53 @@
-import type { FastifyInstance } from "fastify";
 import type { GameEngine } from "../../game.js";
+import { readBody, type App } from "../context.js";
 
 /** Triches de dev : injection de ressources, avance rapide. Jamais en production. */
-export function registerDevRoutes(
-  app: FastifyInstance,
-  engine: GameEngine,
-): void {
-  app.post("/dev/grant", (request) => {
-    engine.devGrant((request.body ?? {}) as Record<string, number>);
-    return { ok: true };
+export function registerDevRoutes(app: App, engine: GameEngine): void {
+  app.post("/dev/grant", async (c) => {
+    engine.devGrant(await readBody<Record<string, number>>(c));
+    return c.json({ ok: true });
   });
-  app.post("/dev/fastforward", (request) => {
-    const { seconds } = (request.body ?? {}) as { seconds?: number };
+  app.post("/dev/fastforward", async (c) => {
+    const { seconds } = await readBody<{ seconds: number }>(c);
     engine.devFastForward(seconds ?? 0);
-    return { ok: true, tick: engine.game.tick };
+    return c.json({ ok: true, tick: engine.game.tick });
   });
-  app.post("/dev/fundgateway", (request) => {
-    const { galaxyId, leave } = (request.body ?? {}) as {
-      galaxyId?: string;
-      leave?: number;
-    };
+  app.post("/dev/fundgateway", async (c) => {
+    const { galaxyId, leave } = await readBody<{
+      galaxyId: string;
+      leave: number;
+    }>(c);
     engine.devFundGateway(galaxyId ?? "", leave ?? 50);
-    return { ok: true };
+    return c.json({ ok: true });
   });
-  app.post("/dev/spawnpirate", (request) => {
-    const { systemId, threat } = (request.body ?? {}) as {
-      systemId?: string;
-      threat?: number;
-    };
+  app.post("/dev/spawnpirate", async (c) => {
+    const { systemId, threat } = await readBody<{
+      systemId: string;
+      threat: number;
+    }>(c);
     engine.devSpawnPirate(systemId ?? "", threat ?? 2);
-    return { ok: true };
+    return c.json({ ok: true });
   });
-  app.post("/dev/setfactionmood", (request, reply) => {
-    const { factionId, mood, durationMs } = (request.body ?? {}) as {
-      factionId?: string;
-      mood?: string;
-      durationMs?: number;
-    };
+  app.post("/dev/setfactionmood", async (c) => {
+    const { factionId, mood, durationMs } = await readBody<{
+      factionId: string;
+      mood: string;
+      durationMs: number;
+    }>(c);
     const ok = engine.devSetFactionMood(
       factionId ?? "",
       (mood ?? "neutral") as Parameters<typeof engine.devSetFactionMood>[1],
       durationMs,
     );
-    if (!ok) return reply.code(404).send({ error: "Faction inconnue" });
-    return { ok: true };
+    if (!ok) return c.json({ error: "Faction inconnue" }, 404);
+    return c.json({ ok: true });
   });
-  app.post("/dev/triggerworldevent", (request, reply) => {
-    const { kind, target, durationMs } = (request.body ?? {}) as {
-      kind?: string;
-      target?: string;
-      durationMs?: number;
-    };
+  app.post("/dev/triggerworldevent", async (c) => {
+    const { kind, target, durationMs } = await readBody<{
+      kind: string;
+      target: string;
+      durationMs: number;
+    }>(c);
     const eventId = engine.devTriggerWorldEvent(
       (kind ?? "economic_crisis") as Parameters<
         typeof engine.devTriggerWorldEvent
@@ -58,24 +55,24 @@ export function registerDevRoutes(
       target ?? "",
       durationMs,
     );
-    if (!eventId) return reply.code(404).send({ error: "Cible inconnue" });
-    return { ok: true, eventId };
+    if (!eventId) return c.json({ error: "Cible inconnue" }, 404);
+    return c.json({ ok: true, eventId });
   });
-  app.post("/dev/foundstation", (request, reply) => {
+  app.post("/dev/foundstation", async (c) => {
     const { empireId, name, access, taxRate, zones, installations, queued } =
-      (request.body ?? {}) as {
-        empireId?: string;
-        name?: string;
-        access?: string;
-        taxRate?: number;
-        zones?: string[];
-        installations?: Record<string, number>;
-        queued?: string;
-      };
+      await readBody<{
+        empireId: string;
+        name: string;
+        access: string;
+        taxRate: number;
+        zones: string[];
+        installations: Record<string, number>;
+        queued: string;
+      }>(c);
     const empire = empireId
       ? engine.empireById(empireId)
       : engine.defaultEmpireForDev;
-    if (!empire) return reply.code(404).send({ error: "Empire inconnu" });
+    if (!empire) return c.json({ error: "Empire inconnu" }, 404);
     const id = engine.devService.devFoundStation(
       empire,
       name,
@@ -85,30 +82,30 @@ export function registerDevRoutes(
       installations ?? {},
       queued,
     );
-    return { ok: id !== null, stationId: id };
+    return c.json({ ok: id !== null, stationId: id });
   });
-  app.post("/dev/spawnempire", (request) => {
-    const { name } = (request.body ?? {}) as { name?: string };
+  app.post("/dev/spawnempire", async (c) => {
+    const { name } = await readBody<{ name: string }>(c);
     const empireId = engine.devSpawnEmpire(name);
-    return { ok: empireId !== null, empireId };
+    return c.json({ ok: empireId !== null, empireId });
   });
-  app.post("/dev/spawnnpc", (request) => {
-    const { name } = (request.body ?? {}) as { name?: string };
+  app.post("/dev/spawnnpc", async (c) => {
+    const { name } = await readBody<{ name: string }>(c);
     const empireId = engine.devSpawnNpcEmpire(name);
-    return { ok: empireId !== null, empireId };
+    return c.json({ ok: empireId !== null, empireId });
   });
-  app.get("/dev/empires", () => engine.devEmpireSummaries());
-  app.post("/dev/armfleet", (request, reply) => {
-    const { empireId, systemId, ships } = (request.body ?? {}) as {
-      empireId?: string;
-      systemId?: string;
-      ships?: Record<string, number>;
-    };
+  app.get("/dev/empires", (c) => c.json(engine.devEmpireSummaries()));
+  app.post("/dev/armfleet", async (c) => {
+    const { empireId, systemId, ships } = await readBody<{
+      empireId: string;
+      systemId: string;
+      ships: Record<string, number>;
+    }>(c);
     const empire = empireId
       ? engine.empireById(empireId)
       : engine.defaultEmpireForDev;
-    if (!empire) return reply.code(404).send({ error: "Empire inconnu" });
+    if (!empire) return c.json({ error: "Empire inconnu" }, 404);
     const fleetId = engine.devArmFleet(empire, systemId ?? "", ships ?? {});
-    return { ok: true, fleetId };
+    return c.json({ ok: true, fleetId });
   });
 }

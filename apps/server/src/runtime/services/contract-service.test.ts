@@ -1,7 +1,14 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { FACTIONS, OBJECTIVE_REWARD_CREDITS } from "@spacesim/shared";
+import { db, schema } from "../../db/index.js";
 import { GameEngine } from "../../game.js";
-import { resetDb, advanceTicks, empireFor } from "../../test-harness.js";
+import {
+  resetDb,
+  advanceTicks,
+  empireFor,
+  summaries,
+} from "../../test-harness.js";
 
 beforeEach(() => resetDb());
 
@@ -127,8 +134,13 @@ describe("GameEngine — contrats de fourniture (chantier 14)", () => {
 
     advanceTicks(engine, 400 / 5); // dépasse largement l'échéance
 
-    expect(engine.contracts[0]!.status).toBe("expired");
-    expect(engine.contracts[0]!.remaining).toBe(1000); // rien n'a été livré
+    // Clos et sans convoi en route : il ne reste rien, ni en mémoire ni en base.
+    // Filtré par émetteur : une faction en pénurie a pu publier le sien entre-temps.
+    const mine = (c: { issuerId: string }) => c.issuerId === empire.id;
+    expect(engine.contracts.filter(mine)).toHaveLength(0);
+    await engine.flush();
+    const rows = await db.select().from(schema.contracts);
+    expect(rows.filter(mine)).toHaveLength(0);
     // Le séquestre (1000) revient, à la production organique de la fenêtre près.
     expect(homeColony(engine, empire).resources.credits).toBeGreaterThan(
       creditsAfterGrant - 50,
@@ -234,6 +246,10 @@ describe("GameEngine — contrats de fourniture (chantier 14)", () => {
       .missions.find((m) => m.kind === "deliver_contract");
     expect(mission).toBeDefined();
 
+    // Rempli mais pas livré : la livraison et le paiement en dépendent, il doit survivre.
+    advanceTicks(engine, 1);
+    expect(engine.contracts.some((c) => c.id === contractId)).toBe(true);
+
     const issuerFoodBefore = homeColony(engine, issuer).orbitalResources.food;
     const accepterCreditsBeforeDelivery = homeColony(engine, accepter).resources
       .credits;
@@ -258,6 +274,8 @@ describe("GameEngine — contrats de fourniture (chantier 14)", () => {
       ticksElapsed++;
     }
 
+    // Le convoi est arrivé : plus rien n'a besoin du contrat.
+    expect(engine.contracts.some((c) => c.id === contractId)).toBe(false);
     const issuerAfter = homeColony(engine, issuer);
     expect(issuerAfter.orbitalResources.food).toBe(issuerFoodBefore + 10);
     // Payé au prix du contrat (2 crédits/unité × 10 livrées), à la production organique
@@ -465,9 +483,7 @@ describe("GameEngine — contrats de faction (chantier 15)", () => {
     );
     expect(empire.factionRep[factionId] ?? 0).toBeGreaterThan(repBefore);
     expect(engine.snapshotForEmpire(empire).missions).toHaveLength(0);
-    expect(engine.contracts.find((c) => c.id === contract.id)!.status).toBe(
-      "fulfilled",
-    );
+    expect(engine.contracts.some((c) => c.id === contract.id)).toBe(false);
   });
 
   it("un contrat de faction expiré sans être honoré n'entraîne aucun remboursement", async () => {
@@ -482,8 +498,55 @@ describe("GameEngine — contrats de faction (chantier 15)", () => {
     // de la durée d'humeur passée à devSetFactionMood — marge large pour la dépasser.
     advanceTicks(engine, 370);
 
-    expect(engine.contracts.find((c) => c.id === contractId)!.status).toBe(
-      "expired",
+    expect(engine.contracts.some((c) => c.id === contractId)).toBe(false);
+  });
+});
+
+describe("GameEngine — purge des contrats clos (chantier 52.1)", () => {
+  it("les contrats PNJ ne s'accumulent pas : seuls les ouverts restent", async () => {
+    const engine = await GameEngine.loadOrBootstrap();
+    engine.ensureNpcPopulation();
+    const npcs = summaries(engine)
+      .filter((e) => e.kind === "npc")
+      .map((e) => engine.empireById(e.id)!);
+    const seen = new Set<string>();
+    for (let round = 0; round < 4; round++) {
+      // Une pénurie entretenue : sans elle, une colonie jeune n'a besoin de rien et le test
+      // passerait sans qu'un seul contrat PNJ ait jamais expiré.
+      for (const npc of npcs) {
+        for (const colony of npc.colonyMap.values()) {
+          const resources = { ...colony.resources, ore: 0, credits: 5_000 };
+          npc.colonyMap.set(colony.id, { ...colony, resources });
+        }
+      }
+      advanceTicks(engine, 400); // plus que la demi-heure d'un contrat PNJ
+      for (const c of engine.contracts) seen.add(c.id);
+    }
+    expect(seen.size).toBeGreaterThan(engine.contracts.length);
+    expect(engine.contracts.every((c) => c.status === "open")).toBe(true);
+    await engine.flush();
+    expect(await db.select().from(schema.contracts)).toHaveLength(
+      engine.contracts.length,
     );
+  });
+
+  it("un arriéré laissé par une version antérieure disparaît au premier tick", async () => {
+    const first = await GameEngine.loadOrBootstrap();
+    const empire = first.defaultEmpireForDev;
+    const colony = homeColony(first, empire);
+    first.contract.postContract(empire, colony.id, "ore", 10, 1, 3_600_000);
+    first.contract.postContract(empire, colony.id, "ore", 5, 1, 3_600_000);
+    await first.flush();
+    const [closed, open] = await db.select().from(schema.contracts);
+    await db
+      .update(schema.contracts)
+      .set({ status: "expired" })
+      .where(eq(schema.contracts.id, closed!.id));
+
+    const engine = await GameEngine.load();
+    advanceTicks(engine, 1);
+    await engine.flush();
+    const left = await db.select().from(schema.contracts);
+    expect(left.map((c) => c.id)).toEqual([open!.id]);
   });
 });
