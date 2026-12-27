@@ -223,6 +223,19 @@ dev. `scripts/smoke-image.sh <image>` la prouve sur un Postgres jetable, en loca
 - **`TRUST_PROXY=1`** derrière un proxy inverse, et seulement là : les quotas lisent alors la
   dernière adresse de `X-Forwarded-For`.
 
+**Livraison** (chantier 52.6) : les PR se fusionnent dans `develop`, et `main` ne contient que des
+versions publiées. `deploy.yml` construit l'image sur GitHub Actions, la pousse sur GHCR et
+demande à Coolify de la tirer : `develop` met à jour `spacesim-dev`, une release met à jour la
+production. Revenir en arrière, c'est relancer ce workflow à la main avec l'ancien tag. Dans
+Coolify, l'application doit porter un nom de conteneur fixe : deux versions ne peuvent pas se
+chevaucher (voir le verrou plus haut).
+
+**Previews** (chantier 52.7) : Vercel construit le client joueur de chaque PR (`vercel.json`) et le
+branche sur `spacesim-dev`, donc sur un vrai univers partagé. HTTP passe par une réécriture, le
+WebSocket va directement au serveur (`VITE_WS_ORIGIN`), que Vercel ne relaie pas. Une PR qui
+change aussi le serveur ou le protocole ne se juge donc pas sur sa preview.
+`preview-cleanup.yml` ne garde que la dernière preview de chaque branche vivante.
+
 Pas de Node/pnpm natif attendu sur l'hôte : `node_modules` vivent dans des volumes nommés
 (binaires Linux isolés de l'hôte Windows) — **les huit paquets**, `packages/ui` et
 `packages/i18n-config` ayant rejoint les six autres au chantier 49. Après un changement de dépendances, l'install se

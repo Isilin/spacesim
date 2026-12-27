@@ -3985,7 +3985,7 @@ joueur à chaque tick. À corriger avant toute mise en ligne.
   spec OpenAPI fermée en production.
 - [x] **52.5** — Une seule image : serveur, client joueur, admin sur `/admin`, sonde de santé. La CI
   l'amorce et la redémarre sur un vrai Postgres.
-- [ ] **52.6** — Livraison : branches `develop` et `main`, release-please, GHCR vers Coolify.
+- [x] **52.6** — Livraison : branches `develop` et `main`, release-please, GHCR vers Coolify.
 - [ ] **52.7** — `spacesim-dev` en ligne ; previews Vercel du client pointées dessus et nettoyées
   automatiquement (à la suppression de la branche, plus un balayage hebdomadaire).
 - [ ] **52.8** — Relevés sur le VPS (mémoire, durée de tick, écritures) et restauration de

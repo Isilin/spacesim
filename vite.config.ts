@@ -123,7 +123,14 @@ export default defineConfig({
     // oxfmt sait formater markdown et YAML, ce que Biome ne faisait pas. Les y soumettre
     // reformaterait `docs/design.md` (3400 lignes) et `docker-compose.yml` (170 lignes
     // commentées) dans un chantier qui n'a rien à voir. À reprendre séparément.
-    ignorePatterns: [...ignorePatterns, "**/*.md", "**/*.yml", "**/*.yaml"],
+    ignorePatterns: [
+      ...ignorePatterns,
+      "**/*.md",
+      "**/*.yml",
+      "**/*.yaml",
+      // Réécrit par release-please à chaque version.
+      ".release-please-manifest.json",
+    ],
   },
 
   /**

@@ -1,9 +1,11 @@
 name: CI
 
+# Chaque PR, puis develop une fois fusionnée : la PR de release, ouverte avec GITHUB_TOKEN, ne
+# déclenche aucun workflow de PR. `main` ne reçoit que des commits déjà passés par develop.
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [develop]
 
 permissions:
   contents: read

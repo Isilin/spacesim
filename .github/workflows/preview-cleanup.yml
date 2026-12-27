@@ -1,0 +1,38 @@
+name: Preview cleanup
+
+# Vercel ne supprime jamais les previews : elles s'accumulent jusqu'à la limite du compte. Chaque
+# passage ne garde que la dernière de chaque branche encore vivante. Il a lieu à la suppression
+# d'une branche, et chaque lundi pour rattraper le reste.
+#
+# Demande le secret VERCEL_TOKEN et les variables VERCEL_PROJECT_ID et VERCEL_TEAM_ID. Sans eux, il
+# ne fait qu'avertir.
+on:
+  delete:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Seulement lister ce qui serait supprimé"
+        type: boolean
+        default: true
+
+concurrency:
+  group: preview-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    if: github.event_name != 'delete' || github.event.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: node scripts/preview-cleanup.mjs
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}

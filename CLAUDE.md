@@ -62,6 +62,9 @@ Design et roadmap : [docs/design.md](docs/design.md). Référence technique prof
 4. **Piloter par des objectifs vérifiables** : définir le comportement à préserver et le test
    qui le prouve avant une extraction ; exécuter ce test avant et après.
 
+Les PR visent `develop` ; `main` n'avance que par une release (release-please). Un titre de PR suit la
+convention des commits (`feat(web): …`), le CHANGELOG en est tiré.
+
 ## Commandes
 
 ```

@@ -1,0 +1,105 @@
+name: Deploy
+
+# Construit l'image sur GitHub Actions (jamais sur forge), la pousse sur GHCR, puis demande à
+# Coolify de la tirer et de redémarrer l'application.
+#
+# - Un push sur develop met à jour spacesim-dev.
+# - release-please.yml l'appelle après chaque release, pour la production.
+# - À la main (Actions > Deploy > Run workflow) : déployer une branche sur dev, ou un tag
+#   (v0.2.0) en production, y compris pour revenir en arrière.
+#
+# Une application dont l'identifiant Coolify manque reçoit son image et n'est pas déployée.
+on:
+  push:
+    branches: [develop]
+  workflow_call:
+    inputs:
+      ref:
+        required: true
+        type: string
+      target:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Référence Git : une branche, ou un tag (v0.2.0)"
+        required: true
+        default: develop
+        type: string
+      target:
+        description: "Application à déployer"
+        required: true
+        default: dev
+        type: choice
+        options: [dev, prod]
+
+# Jamais annulé en route : un déploiement interrompu laisserait Coolify sur l'ancienne image.
+concurrency:
+  group: deploy-${{ inputs.target || 'dev' }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/isilin/spacesim
+  REF: ${{ inputs.ref || 'develop' }}
+  TARGET: ${{ inputs.target || 'dev' }}
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF }}
+      # Chaque application suit son étiquette mobile (`dev`, `prod`). Une production garde en plus
+      # celle de sa version ; les tags Docker n'acceptent que [A-Za-z0-9_.-].
+      - id: image
+        run: |
+          {
+            echo "revision=$(git rev-parse HEAD)"
+            echo "tags<<FIN"
+            echo "$IMAGE:$TARGET"
+            if [ "$TARGET" = prod ]; then
+              echo "$IMAGE:$(printf '%s' "$REF" | tr -c 'A-Za-z0-9_.-' '-')"
+            fi
+            echo "FIN"
+          } >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile.server
+          push: true
+          tags: ${{ steps.image.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.image.outputs.revision }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  coolify:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      # Depuis Coolify 4.7, /deploy n'accepte que POST (GET répond 405).
+      - env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          APP: ${{ env.TARGET == 'prod' && vars.COOLIFY_PROD_APP_UUID || vars.COOLIFY_DEV_APP_UUID }}
+        run: |
+          if [ -z "$COOLIFY_URL" ] || [ -z "$COOLIFY_TOKEN" ] || [ -z "$APP" ]; then
+            echo "::warning::Coolify n'est pas configuré pour « $TARGET » : image poussée, rien de déployé."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --request POST \
+            --header "Authorization: Bearer $COOLIFY_TOKEN" \
+            "$COOLIFY_URL/api/v1/deploy?uuid=$APP"
