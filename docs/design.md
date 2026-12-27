@@ -3988,7 +3988,23 @@ joueur à chaque tick. À corriger avant toute mise en ligne.
 - [x] **52.6** — Livraison : branches `develop` et `main`, release-please, GHCR vers Coolify.
 - [ ] **52.7** — `spacesim-dev` en ligne ; previews Vercel du client pointées dessus et nettoyées
   automatiquement (à la suppression de la branche, plus un balayage hebdomadaire).
-- [ ] **52.8** — Relevés sur le VPS (mémoire, durée de tick, écritures) et restauration de
+- [x] **52.8** — Relevés sur le VPS (mémoire, durée de tick, écritures) et restauration de
   sauvegarde essayée pour de vrai.
 - [ ] **52.9** — Ouverture officielle, **sur feu vert explicite seulement** : amorçage unique,
   retrait de `SPACESIM_BOOTSTRAP`, rôle admin, décision sur l'inscription ouverte.
+
+### Ce que les relevés ont dit (27/12/2026)
+
+`spacesim-dev` tourne depuis ce jour ; les essais à joueurs ont eu lieu sur des univers jetables du
+même VPS, avec huit comptes de charge.
+
+- **Mémoire** : 100 Mo sans joueur, 190 Mo au plus fort avec huit connexions, pour 1 Go alloué.
+  Postgres : 47 Mo sur 512.
+- **Tick** : 721 ticks rattrapés en 1,08 s avec douze empires, soit 1,5 ms par tick de 5 s.
+- **Écritures** : 799 lignes et 0,4 Mo de journal Postgres par minute sans joueur, soit environ
+  550 Mo de journal par jour, que Postgres recycle.
+- **Restauration** : `pg_dump` en 0,4 s (1,2 Mo), `pg_restore` dans un Postgres neuf en 0,5 s, mêmes
+  nombres de lignes dans toutes les tables, et un serveur repart dessus à la même partie.
+
+Restent à faire avant 52.9 : la sauvegarde planifiée de Coolify vers S3 sur la base officielle, et une
+restauration depuis ce fichier-là. L'essai ci-dessus partait d'un `pg_dump` lancé à la main.
