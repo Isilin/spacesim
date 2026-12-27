@@ -43,7 +43,7 @@ const VALID_WARSHIP_BODY = {
 
 describe("/api/admin/content/warships", () => {
   it("un compte joueur ne peut pas lire le contenu (403)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token } = await registerTestAccount(app, "joueur@exemple.fr");
     const res = await send(app, {
       method: "GET",
@@ -54,7 +54,7 @@ describe("/api/admin/content/warships", () => {
   });
 
   it("un moderator (gestion joueurs) ne peut pas lire le contenu (403)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "mod@exemple.fr",
@@ -69,7 +69,7 @@ describe("/api/admin/content/warships", () => {
   });
 
   it("un content_editor liste les 7 classes historiques amorcées au boot", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -85,7 +85,7 @@ describe("/api/admin/content/warships", () => {
   });
 
   it("modifie une entrée existante — effective immédiatement (édition en live)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -123,7 +123,7 @@ describe("/api/admin/content/warships", () => {
   });
 
   it("un id inconnu crée une entrée neuve (id-minting, sans mécanique dédiée)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -145,7 +145,7 @@ describe("/api/admin/content/warships", () => {
   });
 
   it("un corps invalide est refusé (400)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -162,7 +162,7 @@ describe("/api/admin/content/warships", () => {
   });
 
   it("chaque écriture est journalisée dans le journal d'audit", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     // "admin" plutôt que "content_editor" : cette action a aussi besoin de "audit.read"
     // pour relire le journal ensuite, que content_editor n'a pas (chantier 23.1/23.5).
     const { token, accountId } = await registerTestAccount(
@@ -194,7 +194,7 @@ describe("/api/admin/content/warships", () => {
   });
 
   it("expose les réglages de combat (triangle, directives) en lecture", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -220,7 +220,7 @@ const VALID_FACTION_BODY = {
 
 describe("/api/admin/content/factions", () => {
   it("un content_editor liste les 3 factions historiques amorcées au boot", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -236,7 +236,7 @@ describe("/api/admin/content/factions", () => {
   });
 
   it("modifie une faction existante — effective immédiatement", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -258,7 +258,7 @@ describe("/api/admin/content/factions", () => {
   });
 
   it("un id inconnu crée une faction neuve (id-minting)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -276,7 +276,7 @@ describe("/api/admin/content/factions", () => {
   });
 
   it("une couleur mal formée est refusée (400)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -293,7 +293,7 @@ describe("/api/admin/content/factions", () => {
   });
 
   it("un compte joueur ne peut pas éditer les factions (403)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token } = await registerTestAccount(app, "joueur@exemple.fr");
     const res = await send(app, {
       method: "PUT",
@@ -318,7 +318,7 @@ const VALID_BUILDING_BODY = {
 
 describe("/api/admin/content/buildings", () => {
   it("un content_editor liste les 12 bâtiments historiques amorcés au boot", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -334,7 +334,7 @@ describe("/api/admin/content/buildings", () => {
   });
 
   it("modifie un bâtiment existant — effective immédiatement", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -356,7 +356,7 @@ describe("/api/admin/content/buildings", () => {
   });
 
   it("un id inconnu de BUILDING_IDS est refusé (400) — pas d'id-minting pour ce domaine", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -373,7 +373,7 @@ describe("/api/admin/content/buildings", () => {
   });
 
   it("un corps invalide est refusé (400)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -390,7 +390,7 @@ describe("/api/admin/content/buildings", () => {
   });
 
   it("un compte joueur ne peut pas éditer les bâtiments (403)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token } = await registerTestAccount(app, "joueur@exemple.fr");
     const res = await send(app, {
       method: "PUT",
@@ -415,7 +415,7 @@ const VALID_SHIP_BODY = {
 
 describe("/api/admin/content/ships", () => {
   it("un content_editor liste les 4 classes civiles historiques amorcées au boot", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -431,7 +431,7 @@ describe("/api/admin/content/ships", () => {
   });
 
   it("modifie un vaisseau existant — effective immédiatement", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -452,7 +452,7 @@ describe("/api/admin/content/ships", () => {
   });
 
   it("un id inconnu crée un vaisseau neuf (id-minting)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -470,7 +470,7 @@ describe("/api/admin/content/ships", () => {
   });
 
   it("un corps invalide est refusé (400)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -487,7 +487,7 @@ describe("/api/admin/content/ships", () => {
   });
 
   it("un compte joueur ne peut pas éditer les vaisseaux civils (403)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token } = await registerTestAccount(app, "joueur@exemple.fr");
     const res = await send(app, {
       method: "PUT",
@@ -501,7 +501,7 @@ describe("/api/admin/content/ships", () => {
 
 describe("/api/admin/content/constants", () => {
   it("un content_editor liste les 28 scalaires d'équilibrage amorcés au boot", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -517,7 +517,7 @@ describe("/api/admin/content/constants", () => {
   });
 
   it("modifie une constante existante — effective immédiatement", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -541,7 +541,7 @@ describe("/api/admin/content/constants", () => {
   });
 
   it("une clé inconnue de BalanceConstants est refusée (400) — pas d'id-minting pour ce domaine", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -558,7 +558,7 @@ describe("/api/admin/content/constants", () => {
   });
 
   it("un corps invalide est refusé (400)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -575,7 +575,7 @@ describe("/api/admin/content/constants", () => {
   });
 
   it("un compte joueur ne peut pas éditer les constantes (403)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token } = await registerTestAccount(app, "joueur@exemple.fr");
     const res = await send(app, {
       method: "PUT",
@@ -599,7 +599,7 @@ const VALID_TECH_BODY = {
 
 describe("/api/admin/content/techs", () => {
   it("un content_editor liste les 45 techs historiques amorcées au boot", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -615,7 +615,7 @@ describe("/api/admin/content/techs", () => {
   });
 
   it("modifie une tech existante — effective immédiatement", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -636,7 +636,7 @@ describe("/api/admin/content/techs", () => {
   });
 
   it("un id inconnu crée une tech neuve (id-minting)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -654,7 +654,7 @@ describe("/api/admin/content/techs", () => {
   });
 
   it("un prérequis inconnu est refusé (400) — validateTree rejoué côté serveur", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -671,7 +671,7 @@ describe("/api/admin/content/techs", () => {
   });
 
   it("un cycle de prérequis est refusé (400)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -689,7 +689,7 @@ describe("/api/admin/content/techs", () => {
   });
 
   it("un corps invalide est refusé (400)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -706,7 +706,7 @@ describe("/api/admin/content/techs", () => {
   });
 
   it("un compte joueur ne peut pas éditer l'arbre de recherche (403)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token } = await registerTestAccount(app, "joueur@exemple.fr");
     const res = await send(app, {
       method: "PUT",
@@ -739,7 +739,7 @@ const VALID_CHASSIS_BODY = {
 
 describe("/api/admin/content/chassis", () => {
   it("un content_editor liste les 9 châssis historiques amorcés au boot", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -755,7 +755,7 @@ describe("/api/admin/content/chassis", () => {
   });
 
   it("modifie un châssis existant — effective immédiatement", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -776,7 +776,7 @@ describe("/api/admin/content/chassis", () => {
   });
 
   it("un id inconnu crée un châssis neuf (id-minting)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -794,7 +794,7 @@ describe("/api/admin/content/chassis", () => {
   });
 
   it("un corps invalide est refusé (400)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -811,7 +811,7 @@ describe("/api/admin/content/chassis", () => {
   });
 
   it("un compte joueur ne peut pas éditer les châssis (403)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token } = await registerTestAccount(app, "joueur@exemple.fr");
     const res = await send(app, {
       method: "PUT",
@@ -839,7 +839,7 @@ const VALID_MODULE_BODY = {
 
 describe("/api/admin/content/modules", () => {
   it("un content_editor liste les 20 modules historiques amorcés au boot", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -855,7 +855,7 @@ describe("/api/admin/content/modules", () => {
   });
 
   it("modifie un module existant — effective immédiatement", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -876,7 +876,7 @@ describe("/api/admin/content/modules", () => {
   });
 
   it("un id inconnu crée un module neuf (id-minting)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -894,7 +894,7 @@ describe("/api/admin/content/modules", () => {
   });
 
   it("un corps invalide est refusé (400)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -911,7 +911,7 @@ describe("/api/admin/content/modules", () => {
   });
 
   it("un compte joueur ne peut pas éditer les modules (403)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token } = await registerTestAccount(app, "joueur@exemple.fr");
     const res = await send(app, {
       method: "PUT",
@@ -933,7 +933,7 @@ const VALID_PRESET_BODY = {
 
 describe("/api/admin/content/presets", () => {
   it("un content_editor liste les 8 plans historiques amorcés au boot", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -949,7 +949,7 @@ describe("/api/admin/content/presets", () => {
   });
 
   it("modifie un preset existant — effective immédiatement", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -975,7 +975,7 @@ describe("/api/admin/content/presets", () => {
   });
 
   it("un id inconnu crée un preset neuf (id-minting)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -993,7 +993,7 @@ describe("/api/admin/content/presets", () => {
   });
 
   it("un corps invalide est refusé (400)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -1010,7 +1010,7 @@ describe("/api/admin/content/presets", () => {
   });
 
   it("un compte joueur ne peut pas éditer les presets (403)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token } = await registerTestAccount(app, "joueur@exemple.fr");
     const res = await send(app, {
       method: "PUT",
@@ -1026,7 +1026,7 @@ const VALID_MILESTONE_BODY = { metric: "population", threshold: 5000 };
 
 describe("/api/admin/content/milestones", () => {
   it("un content_editor liste les 13 jalons historiques amorcés au boot", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -1042,7 +1042,7 @@ describe("/api/admin/content/milestones", () => {
   });
 
   it("modifie un jalon existant — effective immédiatement", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -1063,7 +1063,7 @@ describe("/api/admin/content/milestones", () => {
   });
 
   it("un id inconnu crée un jalon neuf (id-minting)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -1081,7 +1081,7 @@ describe("/api/admin/content/milestones", () => {
   });
 
   it("une métrique inconnue est refusée (400) — enum fermé", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -1098,7 +1098,7 @@ describe("/api/admin/content/milestones", () => {
   });
 
   it("un compte joueur ne peut pas éditer les jalons (403)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token } = await registerTestAccount(app, "joueur@exemple.fr");
     const res = await send(app, {
       method: "PUT",
@@ -1120,7 +1120,7 @@ const VALID_ZONE_TYPE_BODY = {
 
 describe("/api/admin/content/zone-types", () => {
   it("un content_editor liste les 4 types de zone historiques amorcés au boot", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -1136,7 +1136,7 @@ describe("/api/admin/content/zone-types", () => {
   });
 
   it("modifie un type de zone existant — effective immédiatement", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -1157,7 +1157,7 @@ describe("/api/admin/content/zone-types", () => {
   });
 
   it("un id inconnu crée un type de zone neuf (id-minting)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -1175,7 +1175,7 @@ describe("/api/admin/content/zone-types", () => {
   });
 
   it("un coût négatif est refusé (400)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -1192,7 +1192,7 @@ describe("/api/admin/content/zone-types", () => {
   });
 
   it("un compte joueur ne peut pas éditer les types de zone (403)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token } = await registerTestAccount(app, "joueur@exemple.fr");
     const res = await send(app, {
       method: "PUT",
@@ -1217,7 +1217,7 @@ const VALID_INSTALLATION_BODY = {
 
 describe("/api/admin/content/installations", () => {
   it("un content_editor liste les 8 installations historiques amorcées au boot", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -1233,7 +1233,7 @@ describe("/api/admin/content/installations", () => {
   });
 
   it("modifie une installation existante — effective immédiatement", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -1259,7 +1259,7 @@ describe("/api/admin/content/installations", () => {
   });
 
   it("un id inconnu crée une installation neuve (id-minting)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -1277,7 +1277,7 @@ describe("/api/admin/content/installations", () => {
   });
 
   it("un coût négatif est refusé (400)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "editeur@exemple.fr",
@@ -1294,7 +1294,7 @@ describe("/api/admin/content/installations", () => {
   });
 
   it("un compte joueur ne peut pas éditer les installations (403)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token } = await registerTestAccount(app, "joueur@exemple.fr");
     const res = await send(app, {
       method: "PUT",
@@ -1313,7 +1313,7 @@ describe("/api/admin/content/astro", () => {
    * contrat, et une surcharge acceptée ressort par la route de publication du client.
    */
   const admin = async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "astro@exemple.fr",

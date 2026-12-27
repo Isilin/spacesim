@@ -28,7 +28,7 @@ async function sanction(
 
 describe("/api/admin/accounts/:id/sanctions", () => {
   it("un compte joueur ne peut pas sanctionner (403)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token: playerToken } = await registerTestAccount(
       app,
       "joueur@exemple.fr",
@@ -45,7 +45,7 @@ describe("/api/admin/accounts/:id/sanctions", () => {
   });
 
   it("un id de compte inconnu renvoie 404", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "mod@exemple.fr",
@@ -59,7 +59,7 @@ describe("/api/admin/accounts/:id/sanctions", () => {
   });
 
   it("une raison vide est refusée (400)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "mod@exemple.fr",
@@ -77,7 +77,7 @@ describe("/api/admin/accounts/:id/sanctions", () => {
   });
 
   it("une suspension sans durationMs est refusée (400)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "mod@exemple.fr",
@@ -95,7 +95,7 @@ describe("/api/admin/accounts/:id/sanctions", () => {
   });
 
   it("un avertissement journalise mais ne bloque pas la connexion", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "mod@exemple.fr",
@@ -123,7 +123,7 @@ describe("/api/admin/accounts/:id/sanctions", () => {
   });
 
   it("un ban journalise, déconnecte, et bloque la connexion avec un message explicite", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "mod@exemple.fr",
@@ -158,7 +158,7 @@ describe("/api/admin/accounts/:id/sanctions", () => {
   });
 
   it("une suspension expire d'elle-même : bloque puis autorise à nouveau après l'échéance", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "mod@exemple.fr",
@@ -197,7 +197,7 @@ describe("/api/admin/accounts/:id/sanctions", () => {
   });
 
   it("unban lève un ban : la connexion redevient possible", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "mod@exemple.fr",
@@ -227,7 +227,7 @@ describe("/api/admin/accounts/:id/sanctions", () => {
   });
 
   it("force_logout révoque les sessions sans changer le statut de sanction", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "mod@exemple.fr",
@@ -249,7 +249,7 @@ describe("/api/admin/accounts/:id/sanctions", () => {
   });
 
   it("chaque sanction est journalisée dans le journal d'audit", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "mod@exemple.fr",

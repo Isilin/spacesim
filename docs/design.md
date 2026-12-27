@@ -3936,12 +3936,30 @@ SpaceSim rejoint la pile HTTP des autres projets de l'équipe. Décision et alte
 [0025](adr/0025-hono-comme-couche-http.md). Le contrat observable ne change pas : ce sont des tests
 écrits contre Fastify, et passés avant le portage, qui le disent.
 
-- [ ] **51.1** — Ménage : chantiers 28 à 30 clos, ADR 0005 remplacée.
-- [ ] **51.2** — Les tests HTTP ne parlent plus `app.inject` mais une requête indépendante du
+- [x] **51.1** — Ménage : chantiers 28 à 30 clos, ADR 0005 remplacée.
+- [x] **51.2** — Les tests HTTP ne parlent plus `app.inject` mais une requête indépendante du
   framework ; caractérisation de ce qu'aucun test ne tenait (formes d'erreur, taille de corps,
   champs retirés des réponses, WebSocket).
-- [ ] **51.3** — Portage des routes, du WebSocket et des greffons ; Fastify sort du dépôt.
-- [ ] **51.4** — Client admin régénéré, sans écart inexpliqué.
+- [x] **51.3** — Portage des routes, du WebSocket et des greffons ; Fastify sort du dépôt.
+- [x] **51.4** — Client admin régénéré, sans écart inexpliqué.
+
+### Ce qui a changé quand même
+
+- **Session avant validation.** Fastify validait le corps puis vérifiait la session : un anonyme
+  apprenait la forme attendue d'une route admin. Il reçoit désormais 401 d'abord.
+- **Les erreurs de validation nomment le champ fautif** dans `error`, seul champ que l'admin
+  affiche ; il montrait jusque-là « Bad Request ».
+- **Une erreur interne ne montre plus son message** au client ; il part au journal.
+- **La spec ne décrit plus que l'API d'admin**, la seule qui ait un client généré. `/auth`, `/dev`
+  et `/health` y figuraient sans schéma, et leurs crochets générés n'étaient appelés nulle part.
+
+### Deux pièges que les tests ont attrapés
+
+- Un corps trop gros coupait la connexion sans l'annoncer : la requête **suivante** du client
+  échouait sur une socket morte. La réponse 413 porte maintenant `connection: close`.
+- `@hono/zod-openapi` décrit toujours l'**entrée** d'un schéma. Tout champ à valeur par défaut
+  devenait facultatif dans les réponses, jusque dans les types de l'admin. Les schémas de réponse
+  sont donc produits par Zod (`returns`, dans `http/context.ts`).
 
 ## Chantier 52 — Mise en ligne sur Coolify (planification 27/12/2026)
 

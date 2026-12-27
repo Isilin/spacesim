@@ -43,7 +43,7 @@ import { WriteSet } from "./persistence/write-set.js";
  * propositions, objectifs, événements de monde, et les empires eux-mêmes.
  *
  * `GameEngine` reste la façade publique et compose ce runtime au boot — cette classe ne
- * connaît ni Drizzle ni Fastify, seulement l'état simulé.
+ * connaît ni Drizzle ni Hono, seulement l'état simulé.
  */
 export class GameRuntime {
   /** Non figé : `growUniverse` le remplace quand de nouvelles galaxies s'ouvrent (chantier 9). */

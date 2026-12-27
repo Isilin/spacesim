@@ -43,7 +43,7 @@ beforeAll(async () => {
   );
   await db.execute(sql`TRUNCATE TABLE ${sql.join(names, sql`, `)} CASCADE`);
   engine = await GameEngine.loadOrBootstrap();
-  app = await buildApp(engine);
+  app = buildApp(engine);
   server = await listen(app);
   const admin = await registerTestAccount(app, "admin@exemple.fr");
   adminToken = admin.token;
@@ -104,6 +104,39 @@ describe("corps de requête", () => {
     expect(invalid.statusCode).toBe(400);
     expect(invalid.json().error).toBeTypeOf("string");
     expect(engine.content.warships).toEqual(before);
+  });
+});
+
+describe("garde admin", () => {
+  it("toute route admin refuse un anonyme (401) et un joueur (403)", async () => {
+    const spec = (
+      await send(app, { method: "GET", url: "/documentation/json" })
+    ).json<{ paths: Record<string, Record<string, unknown>> }>();
+    const routes = Object.entries(spec.paths).flatMap(([path, verbs]) =>
+      Object.keys(verbs).map((verb) => ({
+        method: verb.toUpperCase() as "GET" | "PUT" | "POST",
+        url: path.replace(/\{\w+\}/g, "x"),
+      })),
+    );
+    expect(routes.length).toBeGreaterThan(30);
+    expect(routes.every(({ url }) => url.startsWith("/api/admin/"))).toBe(true);
+    // Une instance à part : ces requêtes épuiseraient le quota partagé des autres tests.
+    const fresh = buildApp(engine);
+    const player = await registerTestAccount(fresh, "curieux@exemple.fr");
+    for (const route of routes) {
+      const label = `${route.method} ${route.url}`;
+      const anonymous = await send(fresh, route);
+      expect([label, anonymous.statusCode]).toEqual([label, 401]);
+    }
+    const other = buildApp(engine);
+    for (const route of routes) {
+      const label = `${route.method} ${route.url}`;
+      const refused = await send(other, {
+        ...route,
+        headers: { authorization: `Bearer ${player.token}` },
+      });
+      expect([label, refused.statusCode]).toEqual([label, 403]);
+    }
   });
 });
 
@@ -221,7 +254,7 @@ describe("en-têtes", () => {
   });
 
   it("quota dépassé : 429, une erreur en texte et un délai d'attente", async () => {
-    const fresh = await buildApp(engine);
+    const fresh = buildApp(engine);
     const attempt = () =>
       send(fresh, { method: "POST", url: "/auth/login", payload: {} });
     for (let i = 0; i < 10; i++) await attempt();
@@ -295,6 +328,18 @@ describe("/ws", () => {
     await closed;
     // Une connexion fermée n'est plus servie : pousser ne doit rien lever.
     engine.devFastForward(5);
+  });
+
+  it("une trame corrompue coupe sa connexion, pas le serveur", async () => {
+    const { socket, next, closed } = connect(token);
+    await next();
+    // Un en-tête de trame aux bits réservés levés : `ws` émet `error`, qui ferait tomber le
+    // processus si personne ne l'écoutait.
+    (
+      socket as unknown as { _socket: { write(b: Buffer): void } }
+    )._socket.write(Buffer.from([0xff, 0xff, 0xff, 0xff]));
+    expect((await closed).code).not.toBe(1000);
+    expect((await fetch(`${server.url}/health`)).status).toBe(200);
   });
 
   it("GET /ws sans mise à niveau n'est pas une route HTTP", async () => {

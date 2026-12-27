@@ -3,6 +3,7 @@ import { config } from "./config.js";
 import { db, runMigrations } from "./db/index.js";
 import { GameEngine } from "./game.js";
 import { buildApp } from "./http/app.js";
+import { listen } from "./http/server.js";
 
 // Migrations appliquées explicitement au tout début du boot (chantier 20.1) — plus
 // un effet de bord de l'import de `db/index.ts`.
@@ -26,9 +27,7 @@ engine.ensureNpcPopulation();
 engine.start();
 await purgeExpiredSessions();
 
-const app = await buildApp(engine);
-
-await app.listen({ port: config.port, host: config.host });
+await listen(buildApp(engine), { port: config.port, host: config.host });
 console.log(
   `[server] http://${config.host}:${config.port} — partie ${engine.game.id} (seed ${engine.game.seed}), tick ${engine.game.tick}`,
 );

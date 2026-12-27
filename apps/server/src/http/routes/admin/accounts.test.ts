@@ -13,7 +13,7 @@ beforeEach(async () => {
 
 describe("/api/admin/accounts", () => {
   it("un compte joueur ne peut pas lister les comptes (403)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token } = await registerTestAccount(app, "pilote@exemple.fr");
     const res = await send(app, {
       method: "GET",
@@ -24,7 +24,7 @@ describe("/api/admin/accounts", () => {
   });
 
   it("un moderator liste les comptes inscrits, avec leur empire", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "mod@exemple.fr",
@@ -47,7 +47,7 @@ describe("/api/admin/accounts", () => {
   });
 
   it("la recherche filtre par sous-chaîne d'e-mail", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "admin@exemple.fr",
@@ -66,7 +66,7 @@ describe("/api/admin/accounts", () => {
   });
 
   it("un paramètre limit malformé est refusé (400 Zod, chantier 27.8)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "admin@exemple.fr",
@@ -81,7 +81,7 @@ describe("/api/admin/accounts", () => {
   });
 
   it("le détail d'un compte inclut le résumé de son empire", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "admin@exemple.fr",
@@ -105,7 +105,7 @@ describe("/api/admin/accounts", () => {
   });
 
   it("un id de compte inconnu renvoie 404", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const { token, accountId } = await registerTestAccount(
       app,
       "admin@exemple.fr",

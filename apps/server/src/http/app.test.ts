@@ -18,14 +18,14 @@ beforeEach(() => resetDb());
 
 describe("buildApp — routes HTTP", () => {
   it("GET /health renvoie le tick courant", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const res = await send(app, { method: "GET", url: "/health" });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ ok: true, tick: 0 });
   });
 
   it("GET /documentation/json expose un spec OpenAPI valide (chantier 27.8, usage interne orval)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const res = await send(app, { method: "GET", url: "/documentation/json" });
     expect(res.statusCode).toBe(200);
     const spec = res.json();
@@ -35,7 +35,7 @@ describe("buildApp — routes HTTP", () => {
 
   describe("/auth/register", () => {
     it("refuse un e-mail invalide", async () => {
-      const app = await buildApp(await GameEngine.loadOrBootstrap());
+      const app = buildApp(await GameEngine.loadOrBootstrap());
       const res = await send(app, {
         method: "POST",
         url: "/auth/register",
@@ -45,7 +45,7 @@ describe("buildApp — routes HTTP", () => {
     });
 
     it("refuse un mot de passe trop court", async () => {
-      const app = await buildApp(await GameEngine.loadOrBootstrap());
+      const app = buildApp(await GameEngine.loadOrBootstrap());
       const res = await send(app, {
         method: "POST",
         url: "/auth/register",
@@ -55,7 +55,7 @@ describe("buildApp — routes HTTP", () => {
     });
 
     it("crée le compte et son empire", async () => {
-      const app = await buildApp(await GameEngine.loadOrBootstrap());
+      const app = buildApp(await GameEngine.loadOrBootstrap());
       const res = await send(app, {
         method: "POST",
         url: "/auth/register",
@@ -69,7 +69,7 @@ describe("buildApp — routes HTTP", () => {
   });
 
   it("POST /auth/login refuse des identifiants inconnus", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const res = await send(app, {
       method: "POST",
       url: "/auth/login",
@@ -80,13 +80,13 @@ describe("buildApp — routes HTTP", () => {
 
   describe("/auth/me", () => {
     it("refuse sans jeton", async () => {
-      const app = await buildApp(await GameEngine.loadOrBootstrap());
+      const app = buildApp(await GameEngine.loadOrBootstrap());
       const res = await send(app, { method: "GET", url: "/auth/me" });
       expect(res.statusCode).toBe(401);
     });
 
     it("répond avec le compte et l'empire une fois le jeton fourni", async () => {
-      const app = await buildApp(await GameEngine.loadOrBootstrap());
+      const app = buildApp(await GameEngine.loadOrBootstrap());
       const registered = await send(app, {
         method: "POST",
         url: "/auth/register",
@@ -104,7 +104,7 @@ describe("buildApp — routes HTTP", () => {
   });
 
   it("les routes /dev/* sont absentes quand devRoutes est désactivé", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap(), {
+    const app = buildApp(await GameEngine.loadOrBootstrap(), {
       devRoutes: false,
     });
     const res = await send(app, { method: "GET", url: "/dev/empires" });
@@ -112,13 +112,13 @@ describe("buildApp — routes HTTP", () => {
   });
 
   it("les routes /dev/* répondent quand devRoutes est activé (défaut hors production)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const res = await send(app, { method: "GET", url: "/dev/empires" });
     expect(res.statusCode).toBe(200);
   });
 
   it("CORS : l'origine configurée reçoit l'en-tête d'autorisation (chantier 20.5)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const res = await send(app, {
       method: "GET",
       url: "/health",
@@ -130,7 +130,7 @@ describe("buildApp — routes HTTP", () => {
   });
 
   it("CORS : le préflight autorise DELETE, méthode hors liste sûre", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const res = await send(app, {
       method: "OPTIONS",
       url: "/health",
@@ -149,7 +149,7 @@ describe("buildApp — routes HTTP", () => {
   });
 
   it("rate-limit : /auth/login renvoie 429 au-delà du quota strict (chantier 20.5)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const attempt = () =>
       send(app, {
         method: "POST",
@@ -164,7 +164,7 @@ describe("buildApp — routes HTTP", () => {
   });
 
   it("Helmet : en-têtes de sécurité présents, CSP autorise les styles inline (chantier 27.11)", async () => {
-    const app = await buildApp(await GameEngine.loadOrBootstrap());
+    const app = buildApp(await GameEngine.loadOrBootstrap());
     const res = await send(app, { method: "GET", url: "/health" });
     expect(res.headers["x-frame-options"]).toBeDefined();
     expect(res.headers["x-content-type-options"]).toBe("nosniff");

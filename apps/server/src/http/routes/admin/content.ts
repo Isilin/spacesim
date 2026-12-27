@@ -1,3 +1,4 @@
+import { createRoute } from "@hono/zod-openapi";
 import {
   astroListResponseSchema,
   astroParamsSchema,
@@ -57,7 +58,8 @@ import type {
   ContentWarship,
   ContentZoneType,
 } from "../../../runtime/content/content-types.js";
-import type { ZodFastifyInstance } from "../../zod-fastify.js";
+import { accepts, returns, type App } from "../../context.js";
+import { requires } from "./guard.js";
 
 const repo = new ContentRepository();
 
@@ -68,48 +70,52 @@ const repo = new ContentRepository();
  * chaîne lisible, pas un UUID serveur) — permet de créer une entrée neuve sans mécanique
  * dédiée (chantier 23, « conséquence assumée » de la décision 1).
  */
-export function registerContentRoutes(
-  admin: ZodFastifyInstance,
-  engine: GameEngine,
-): void {
-  admin.get(
-    "/content/warships",
-    {
-      schema: { response: { 200: warshipsListResponseSchema } },
-      config: { adminAction: "content.warships.read" },
-    },
-    () => ({
-      warships: Object.values(engine.content.warships),
+export function registerContentRoutes(admin: App, engine: GameEngine): void {
+  admin.openapi(
+    createRoute({
+      method: "get",
+      path: "/content/warships",
+      middleware: requires("content.warships.read"),
+      responses: { 200: returns(warshipsListResponseSchema) },
     }),
+    (c) =>
+      c.json(
+        warshipsListResponseSchema.parse({
+          warships: Object.values(engine.content.warships),
+        }),
+        200,
+      ),
   );
 
   // Réglages de combat au-delà des stats par vaisseau (chantier 23.5) : exposé en
   // lecture pour l'instant, l'édition (matrice de triangle + directives) reste hors
   // périmètre de ce sous-chantier — voir docs/design.md.
-  admin.get(
-    "/content/combat-tuning",
-    { config: { adminAction: "content.warships.read" } },
-    () => engine.content.combatTuning,
+  admin.openapi(
+    createRoute({
+      method: "get",
+      path: "/content/combat-tuning",
+      middleware: requires("content.warships.read"),
+      responses: { 200: { description: "Default Response" } },
+    }),
+    (c) => c.json(engine.content.combatTuning, 200),
   );
 
-  admin.put(
-    "/content/warships/:id",
-    {
-      schema: {
-        params: idParamSchema,
-        body: upsertWarshipSchema,
-        response: { 200: warshipsListResponseSchema },
-      },
-      config: { adminAction: "content.warships.write" },
-    },
-    async (request) => {
-      const { id } = request.params;
+  admin.openapi(
+    createRoute({
+      method: "put",
+      path: "/content/warships/{id}",
+      middleware: requires("content.warships.write"),
+      request: { params: idParamSchema, body: accepts(upsertWarshipSchema) },
+      responses: { 200: returns(warshipsListResponseSchema) },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
       const isNew = !(id in engine.content.warships);
-      const warship: ContentWarship = { id, ...request.body };
+      const warship: ContentWarship = { id, ...c.req.valid("json") };
       await repo.saveWarship(warship);
       await engine.loadContent();
 
-      const actor = request.adminAccount!;
+      const actor = c.var.adminAccount;
       await recordAuditEntry({
         actorAccountId: actor.id,
         actorEmail: actor.email,
@@ -118,40 +124,48 @@ export function registerContentRoutes(
         targetId: id,
         reason: isNew ? "création" : "modification",
       });
-      return { warships: Object.values(engine.content.warships) };
+      return c.json(
+        warshipsListResponseSchema.parse({
+          warships: Object.values(engine.content.warships),
+        }),
+        200,
+      );
     },
   );
 
   // Factions (chantier 23.6) : même recette que les vaisseaux de guerre.
-  admin.get(
-    "/content/factions",
-    {
-      schema: { response: { 200: factionsListResponseSchema } },
-      config: { adminAction: "content.factions.read" },
-    },
-    () => ({
-      factions: Object.values(engine.content.factions),
+  admin.openapi(
+    createRoute({
+      method: "get",
+      path: "/content/factions",
+      middleware: requires("content.factions.read"),
+      responses: { 200: returns(factionsListResponseSchema) },
     }),
+    (c) =>
+      c.json(
+        factionsListResponseSchema.parse({
+          factions: Object.values(engine.content.factions),
+        }),
+        200,
+      ),
   );
 
-  admin.put(
-    "/content/factions/:id",
-    {
-      schema: {
-        params: idParamSchema,
-        body: upsertFactionSchema,
-        response: { 200: factionsListResponseSchema },
-      },
-      config: { adminAction: "content.factions.write" },
-    },
-    async (request) => {
-      const { id } = request.params;
+  admin.openapi(
+    createRoute({
+      method: "put",
+      path: "/content/factions/{id}",
+      middleware: requires("content.factions.write"),
+      request: { params: idParamSchema, body: accepts(upsertFactionSchema) },
+      responses: { 200: returns(factionsListResponseSchema) },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
       const isNew = !(id in engine.content.factions);
-      const faction: ContentFaction = { id, ...request.body };
+      const faction: ContentFaction = { id, ...c.req.valid("json") };
       await repo.saveFaction(faction);
       await engine.loadContent();
 
-      const actor = request.adminAccount!;
+      const actor = c.var.adminAccount;
       await recordAuditEntry({
         actorAccountId: actor.id,
         actorEmail: actor.email,
@@ -160,53 +174,64 @@ export function registerContentRoutes(
         targetId: id,
         reason: isNew ? "création" : "modification",
       });
-      return { factions: Object.values(engine.content.factions) };
+      return c.json(
+        factionsListResponseSchema.parse({
+          factions: Object.values(engine.content.factions),
+        }),
+        200,
+      );
     },
   );
 
   // Bâtiments (chantier 23.7) : même recette, sauf l'id — `BUILDING_IDS` reste un tuple
   // fermé pour cette passe (voir packages/protocol/src/content.ts), la route refuse donc
   // un id qui n'en fait pas partie plutôt que de créer une entrée inutilisable en jeu.
-  admin.get(
-    "/content/buildings",
-    {
-      schema: { response: { 200: buildingsListResponseSchema } },
-      config: { adminAction: "content.buildings.read" },
-    },
-    () => ({
-      buildings: Object.values(engine.content.buildings),
+  admin.openapi(
+    createRoute({
+      method: "get",
+      path: "/content/buildings",
+      middleware: requires("content.buildings.read"),
+      responses: { 200: returns(buildingsListResponseSchema) },
     }),
+    (c) =>
+      c.json(
+        buildingsListResponseSchema.parse({
+          buildings: Object.values(engine.content.buildings),
+        }),
+        200,
+      ),
   );
 
-  admin.put(
-    "/content/buildings/:id",
-    {
-      schema: {
-        params: idParamSchema,
-        body: upsertBuildingSchema,
-        response: {
-          200: buildingsListResponseSchema,
-          400: errorResponseSchema,
-        },
+  admin.openapi(
+    createRoute({
+      method: "put",
+      path: "/content/buildings/{id}",
+      middleware: requires("content.buildings.write"),
+      request: { params: idParamSchema, body: accepts(upsertBuildingSchema) },
+      responses: {
+        200: returns(buildingsListResponseSchema),
+        400: returns(errorResponseSchema),
       },
-      config: { adminAction: "content.buildings.write" },
-    },
-    async (request, reply) => {
-      const { id } = request.params;
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
       if (!(BUILDING_IDS as readonly string[]).includes(id)) {
-        return reply.code(400).send({
-          error:
-            "Id de bâtiment inconnu — la création n'est pas prise en charge pour ce domaine",
-        });
+        return c.json(
+          {
+            error:
+              "Id de bâtiment inconnu — la création n'est pas prise en charge pour ce domaine",
+          },
+          400,
+        );
       }
       const building: ContentBuilding = {
         id: id as BuildingId,
-        ...request.body,
+        ...c.req.valid("json"),
       };
       await repo.saveBuilding(building);
       await engine.loadContent();
 
-      const actor = request.adminAccount!;
+      const actor = c.var.adminAccount;
       await recordAuditEntry({
         actorAccountId: actor.id,
         actorEmail: actor.email,
@@ -215,41 +240,49 @@ export function registerContentRoutes(
         targetId: id,
         reason: "modification",
       });
-      return { buildings: Object.values(engine.content.buildings) };
+      return c.json(
+        buildingsListResponseSchema.parse({
+          buildings: Object.values(engine.content.buildings),
+        }),
+        200,
+      );
     },
   );
 
   // Vaisseaux civils historiques (chantier 23.8) : même recette que les vaisseaux de
   // guerre/factions (id libre, id-minting).
-  admin.get(
-    "/content/ships",
-    {
-      schema: { response: { 200: shipsListResponseSchema } },
-      config: { adminAction: "content.ships.read" },
-    },
-    () => ({
-      ships: Object.values(engine.content.ships),
+  admin.openapi(
+    createRoute({
+      method: "get",
+      path: "/content/ships",
+      middleware: requires("content.ships.read"),
+      responses: { 200: returns(shipsListResponseSchema) },
     }),
+    (c) =>
+      c.json(
+        shipsListResponseSchema.parse({
+          ships: Object.values(engine.content.ships),
+        }),
+        200,
+      ),
   );
 
-  admin.put(
-    "/content/ships/:id",
-    {
-      schema: {
-        params: idParamSchema,
-        body: upsertShipSchema,
-        response: { 200: shipsListResponseSchema },
-      },
-      config: { adminAction: "content.ships.write" },
-    },
-    async (request) => {
-      const { id } = request.params;
+  admin.openapi(
+    createRoute({
+      method: "put",
+      path: "/content/ships/{id}",
+      middleware: requires("content.ships.write"),
+      request: { params: idParamSchema, body: accepts(upsertShipSchema) },
+      responses: { 200: returns(shipsListResponseSchema) },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
       const isNew = !(id in engine.content.ships);
-      const ship: ContentShip = { id, ...request.body };
+      const ship: ContentShip = { id, ...c.req.valid("json") };
       await repo.saveShip(ship);
       await engine.loadContent();
 
-      const actor = request.adminAccount!;
+      const actor = c.var.adminAccount;
       await recordAuditEntry({
         actorAccountId: actor.id,
         actorEmail: actor.email,
@@ -258,49 +291,60 @@ export function registerContentRoutes(
         targetId: id,
         reason: isNew ? "création" : "modification",
       });
-      return { ships: Object.values(engine.content.ships) };
+      return c.json(
+        shipsListResponseSchema.parse({
+          ships: Object.values(engine.content.ships),
+        }),
+        200,
+      );
     },
   );
 
   // Constantes d'équilibrage (chantier 23.8) : même recette que les bâtiments — la clé
   // doit être un des champs de BalanceConstants, pas un id libre (pas d'id-minting).
-  admin.get(
-    "/content/constants",
-    {
-      schema: { response: { 200: constantsListResponseSchema } },
-      config: { adminAction: "content.constants.read" },
-    },
-    () => ({
-      constants: Object.values(engine.content.constants),
+  admin.openapi(
+    createRoute({
+      method: "get",
+      path: "/content/constants",
+      middleware: requires("content.constants.read"),
+      responses: { 200: returns(constantsListResponseSchema) },
     }),
+    (c) =>
+      c.json(
+        constantsListResponseSchema.parse({
+          constants: Object.values(engine.content.constants),
+        }),
+        200,
+      ),
   );
 
-  admin.put(
-    "/content/constants/:key",
-    {
-      schema: {
-        params: keyParamSchema,
-        body: upsertConstantSchema,
-        response: {
-          200: constantsListResponseSchema,
-          400: errorResponseSchema,
-        },
+  admin.openapi(
+    createRoute({
+      method: "put",
+      path: "/content/constants/{key}",
+      middleware: requires("content.constants.write"),
+      request: { params: keyParamSchema, body: accepts(upsertConstantSchema) },
+      responses: {
+        200: returns(constantsListResponseSchema),
+        400: returns(errorResponseSchema),
       },
-      config: { adminAction: "content.constants.write" },
-    },
-    async (request, reply) => {
-      const { key } = request.params;
+    }),
+    async (c) => {
+      const { key } = c.req.valid("param");
       if (!(key in DEFAULT_BALANCE)) {
-        return reply.code(400).send({
-          error:
-            "Clé de constante inconnue — la création n'est pas prise en charge pour ce domaine",
-        });
+        return c.json(
+          {
+            error:
+              "Clé de constante inconnue — la création n'est pas prise en charge pour ce domaine",
+          },
+          400,
+        );
       }
-      const constant: ContentConstant = { key, ...request.body };
+      const constant: ContentConstant = { key, ...c.req.valid("json") };
       await repo.saveConstant(constant);
       await engine.loadContent();
 
-      const actor = request.adminAccount!;
+      const actor = c.var.adminAccount;
       await recordAuditEntry({
         actorAccountId: actor.id,
         actorEmail: actor.email,
@@ -309,49 +353,58 @@ export function registerContentRoutes(
         targetId: key,
         reason: "modification",
       });
-      return { constants: Object.values(engine.content.constants) };
+      return c.json(
+        constantsListResponseSchema.parse({
+          constants: Object.values(engine.content.constants),
+        }),
+        200,
+      );
     },
   );
 
   // Arbre de recherche (chantier 23.9) : id libre (id-minting), mais chaque écriture
   // rejoue `validateTree` sur la table candidate (prérequis inconnus, cycles) — le même
   // garde-fou que le contrôle d'intégrité en CI, appliqué ici à l'admin en direct.
-  admin.get(
-    "/content/techs",
-    {
-      schema: { response: { 200: techsListResponseSchema } },
-      config: { adminAction: "content.techs.read" },
-    },
-    () => ({
-      techs: Object.values(engine.content.techs),
+  admin.openapi(
+    createRoute({
+      method: "get",
+      path: "/content/techs",
+      middleware: requires("content.techs.read"),
+      responses: { 200: returns(techsListResponseSchema) },
     }),
+    (c) =>
+      c.json(
+        techsListResponseSchema.parse({
+          techs: Object.values(engine.content.techs),
+        }),
+        200,
+      ),
   );
 
-  admin.put(
-    "/content/techs/:id",
-    {
-      schema: {
-        params: idParamSchema,
-        body: upsertTechSchema,
-        response: { 200: techsListResponseSchema, 400: errorResponseSchema },
+  admin.openapi(
+    createRoute({
+      method: "put",
+      path: "/content/techs/{id}",
+      middleware: requires("content.techs.write"),
+      request: { params: idParamSchema, body: accepts(upsertTechSchema) },
+      responses: {
+        200: returns(techsListResponseSchema),
+        400: returns(errorResponseSchema),
       },
-      config: { adminAction: "content.techs.write" },
-    },
-    async (request, reply) => {
-      const { id } = request.params;
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
       const isNew = !(id in engine.content.techs);
-      const tech: ContentTech = { id, ...request.body };
+      const tech: ContentTech = { id, ...c.req.valid("json") };
       const candidate = { ...engine.content.techs, [id]: tech };
       const problems = validateTree(techDefsFromContent(candidate));
       if (problems.length > 0) {
-        return reply
-          .code(400)
-          .send({ error: problems[0] ?? "Requête invalide" });
+        return c.json({ error: problems[0] ?? "Requête invalide" }, 400);
       }
       await repo.saveTech(tech);
       await engine.loadContent();
 
-      const actor = request.adminAccount!;
+      const actor = c.var.adminAccount;
       await recordAuditEntry({
         actorAccountId: actor.id,
         actorEmail: actor.email,
@@ -360,42 +413,50 @@ export function registerContentRoutes(
         targetId: id,
         reason: isNew ? "création" : "modification",
       });
-      return { techs: Object.values(engine.content.techs) };
+      return c.json(
+        techsListResponseSchema.parse({
+          techs: Object.values(engine.content.techs),
+        }),
+        200,
+      );
     },
   );
 
   // Châssis + modules (chantier 23.10) : id libre (id-minting), même recette que les
   // vaisseaux/techs. Domaine le plus risqué de la vague — `sim/industry/design.ts`
   // n'avait aucune injection avant ce chantier.
-  admin.get(
-    "/content/chassis",
-    {
-      schema: { response: { 200: chassisListResponseSchema } },
-      config: { adminAction: "content.chassis.read" },
-    },
-    () => ({
-      chassis: Object.values(engine.content.chassis),
+  admin.openapi(
+    createRoute({
+      method: "get",
+      path: "/content/chassis",
+      middleware: requires("content.chassis.read"),
+      responses: { 200: returns(chassisListResponseSchema) },
     }),
+    (c) =>
+      c.json(
+        chassisListResponseSchema.parse({
+          chassis: Object.values(engine.content.chassis),
+        }),
+        200,
+      ),
   );
 
-  admin.put(
-    "/content/chassis/:id",
-    {
-      schema: {
-        params: idParamSchema,
-        body: upsertChassisSchema,
-        response: { 200: chassisListResponseSchema },
-      },
-      config: { adminAction: "content.chassis.write" },
-    },
-    async (request) => {
-      const { id } = request.params;
+  admin.openapi(
+    createRoute({
+      method: "put",
+      path: "/content/chassis/{id}",
+      middleware: requires("content.chassis.write"),
+      request: { params: idParamSchema, body: accepts(upsertChassisSchema) },
+      responses: { 200: returns(chassisListResponseSchema) },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
       const isNew = !(id in engine.content.chassis);
-      const chassis: ContentChassis = { id, ...request.body };
+      const chassis: ContentChassis = { id, ...c.req.valid("json") };
       await repo.saveChassis(chassis);
       await engine.loadContent();
 
-      const actor = request.adminAccount!;
+      const actor = c.var.adminAccount;
       await recordAuditEntry({
         actorAccountId: actor.id,
         actorEmail: actor.email,
@@ -404,39 +465,47 @@ export function registerContentRoutes(
         targetId: id,
         reason: isNew ? "création" : "modification",
       });
-      return { chassis: Object.values(engine.content.chassis) };
+      return c.json(
+        chassisListResponseSchema.parse({
+          chassis: Object.values(engine.content.chassis),
+        }),
+        200,
+      );
     },
   );
 
-  admin.get(
-    "/content/modules",
-    {
-      schema: { response: { 200: modulesListResponseSchema } },
-      config: { adminAction: "content.modules.read" },
-    },
-    () => ({
-      modules: Object.values(engine.content.modules),
+  admin.openapi(
+    createRoute({
+      method: "get",
+      path: "/content/modules",
+      middleware: requires("content.modules.read"),
+      responses: { 200: returns(modulesListResponseSchema) },
     }),
+    (c) =>
+      c.json(
+        modulesListResponseSchema.parse({
+          modules: Object.values(engine.content.modules),
+        }),
+        200,
+      ),
   );
 
-  admin.put(
-    "/content/modules/:id",
-    {
-      schema: {
-        params: idParamSchema,
-        body: upsertModuleSchema,
-        response: { 200: modulesListResponseSchema },
-      },
-      config: { adminAction: "content.modules.write" },
-    },
-    async (request) => {
-      const { id } = request.params;
+  admin.openapi(
+    createRoute({
+      method: "put",
+      path: "/content/modules/{id}",
+      middleware: requires("content.modules.write"),
+      request: { params: idParamSchema, body: accepts(upsertModuleSchema) },
+      responses: { 200: returns(modulesListResponseSchema) },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
       const isNew = !(id in engine.content.modules);
-      const module: ContentModule = { id, ...request.body };
+      const module: ContentModule = { id, ...c.req.valid("json") };
       await repo.saveModule(module);
       await engine.loadContent();
 
-      const actor = request.adminAccount!;
+      const actor = c.var.adminAccount;
       await recordAuditEntry({
         actorAccountId: actor.id,
         actorEmail: actor.email,
@@ -445,41 +514,49 @@ export function registerContentRoutes(
         targetId: id,
         reason: isNew ? "création" : "modification",
       });
-      return { modules: Object.values(engine.content.modules) };
+      return c.json(
+        modulesListResponseSchema.parse({
+          modules: Object.values(engine.content.modules),
+        }),
+        200,
+      );
     },
   );
 
   // Presets (chantier 23.11) : id libre, un preset n'est qu'un couple châssis/modules déjà
   // validé par les tables injectables de 23.10 — pas de garde-fou dédié à rejouer ici.
-  admin.get(
-    "/content/presets",
-    {
-      schema: { response: { 200: presetsListResponseSchema } },
-      config: { adminAction: "content.presets.read" },
-    },
-    () => ({
-      presets: Object.values(engine.content.presets),
+  admin.openapi(
+    createRoute({
+      method: "get",
+      path: "/content/presets",
+      middleware: requires("content.presets.read"),
+      responses: { 200: returns(presetsListResponseSchema) },
     }),
+    (c) =>
+      c.json(
+        presetsListResponseSchema.parse({
+          presets: Object.values(engine.content.presets),
+        }),
+        200,
+      ),
   );
 
-  admin.put(
-    "/content/presets/:id",
-    {
-      schema: {
-        params: idParamSchema,
-        body: upsertPresetSchema,
-        response: { 200: presetsListResponseSchema },
-      },
-      config: { adminAction: "content.presets.write" },
-    },
-    async (request) => {
-      const { id } = request.params;
+  admin.openapi(
+    createRoute({
+      method: "put",
+      path: "/content/presets/{id}",
+      middleware: requires("content.presets.write"),
+      request: { params: idParamSchema, body: accepts(upsertPresetSchema) },
+      responses: { 200: returns(presetsListResponseSchema) },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
       const isNew = !(id in engine.content.presets);
-      const preset: ContentPreset = { id, ...request.body };
+      const preset: ContentPreset = { id, ...c.req.valid("json") };
       await repo.savePreset(preset);
       await engine.loadContent();
 
-      const actor = request.adminAccount!;
+      const actor = c.var.adminAccount;
       await recordAuditEntry({
         actorAccountId: actor.id,
         actorEmail: actor.email,
@@ -488,41 +565,49 @@ export function registerContentRoutes(
         targetId: id,
         reason: isNew ? "création" : "modification",
       });
-      return { presets: Object.values(engine.content.presets) };
+      return c.json(
+        presetsListResponseSchema.parse({
+          presets: Object.values(engine.content.presets),
+        }),
+        200,
+      );
     },
   );
 
   // Jalons (chantier 23.11) : id libre, mais `metric` reste un enum fermé (voir
   // packages/protocol/src/content.ts) — dernier domaine de la première vague de contenu.
-  admin.get(
-    "/content/milestones",
-    {
-      schema: { response: { 200: milestonesListResponseSchema } },
-      config: { adminAction: "content.milestones.read" },
-    },
-    () => ({
-      milestones: Object.values(engine.content.milestones),
+  admin.openapi(
+    createRoute({
+      method: "get",
+      path: "/content/milestones",
+      middleware: requires("content.milestones.read"),
+      responses: { 200: returns(milestonesListResponseSchema) },
     }),
+    (c) =>
+      c.json(
+        milestonesListResponseSchema.parse({
+          milestones: Object.values(engine.content.milestones),
+        }),
+        200,
+      ),
   );
 
-  admin.put(
-    "/content/milestones/:id",
-    {
-      schema: {
-        params: idParamSchema,
-        body: upsertMilestoneSchema,
-        response: { 200: milestonesListResponseSchema },
-      },
-      config: { adminAction: "content.milestones.write" },
-    },
-    async (request) => {
-      const { id } = request.params;
+  admin.openapi(
+    createRoute({
+      method: "put",
+      path: "/content/milestones/{id}",
+      middleware: requires("content.milestones.write"),
+      request: { params: idParamSchema, body: accepts(upsertMilestoneSchema) },
+      responses: { 200: returns(milestonesListResponseSchema) },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
       const isNew = !(id in engine.content.milestones);
-      const milestone: ContentMilestone = { id, ...request.body };
+      const milestone: ContentMilestone = { id, ...c.req.valid("json") };
       await repo.saveMilestone(milestone);
       await engine.loadContent();
 
-      const actor = request.adminAccount!;
+      const actor = c.var.adminAccount;
       await recordAuditEntry({
         actorAccountId: actor.id,
         actorEmail: actor.email,
@@ -531,41 +616,49 @@ export function registerContentRoutes(
         targetId: id,
         reason: isNew ? "création" : "modification",
       });
-      return { milestones: Object.values(engine.content.milestones) };
+      return c.json(
+        milestonesListResponseSchema.parse({
+          milestones: Object.values(engine.content.milestones),
+        }),
+        200,
+      );
     },
   );
 
   // Types de zone de station orbitale (chantier 24.7) : id libre, même recette que
   // châssis/modules.
-  admin.get(
-    "/content/zone-types",
-    {
-      schema: { response: { 200: zoneTypesListResponseSchema } },
-      config: { adminAction: "content.zoneTypes.read" },
-    },
-    () => ({
-      zoneTypes: Object.values(engine.content.zoneTypes),
+  admin.openapi(
+    createRoute({
+      method: "get",
+      path: "/content/zone-types",
+      middleware: requires("content.zoneTypes.read"),
+      responses: { 200: returns(zoneTypesListResponseSchema) },
     }),
+    (c) =>
+      c.json(
+        zoneTypesListResponseSchema.parse({
+          zoneTypes: Object.values(engine.content.zoneTypes),
+        }),
+        200,
+      ),
   );
 
-  admin.put(
-    "/content/zone-types/:id",
-    {
-      schema: {
-        params: idParamSchema,
-        body: upsertZoneTypeSchema,
-        response: { 200: zoneTypesListResponseSchema },
-      },
-      config: { adminAction: "content.zoneTypes.write" },
-    },
-    async (request) => {
-      const { id } = request.params;
+  admin.openapi(
+    createRoute({
+      method: "put",
+      path: "/content/zone-types/{id}",
+      middleware: requires("content.zoneTypes.write"),
+      request: { params: idParamSchema, body: accepts(upsertZoneTypeSchema) },
+      responses: { 200: returns(zoneTypesListResponseSchema) },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
       const isNew = !(id in engine.content.zoneTypes);
-      const zoneType: ContentZoneType = { id, ...request.body };
+      const zoneType: ContentZoneType = { id, ...c.req.valid("json") };
       await repo.saveZoneType(zoneType);
       await engine.loadContent();
 
-      const actor = request.adminAccount!;
+      const actor = c.var.adminAccount;
       await recordAuditEntry({
         actorAccountId: actor.id,
         actorEmail: actor.email,
@@ -574,7 +667,12 @@ export function registerContentRoutes(
         targetId: id,
         reason: isNew ? "création" : "modification",
       });
-      return { zoneTypes: Object.values(engine.content.zoneTypes) };
+      return c.json(
+        zoneTypesListResponseSchema.parse({
+          zoneTypes: Object.values(engine.content.zoneTypes),
+        }),
+        200,
+      );
     },
   );
 
@@ -582,33 +680,41 @@ export function registerContentRoutes(
   // un type de zone par son id, non vérifié contre `content.zoneTypes` ici (même choix
   // que `unlockBuildings` sur les techs — une faute de frappe ne débloquerait simplement
   // rien de reconnu, sans casser l'écriture).
-  admin.get(
-    "/content/installations",
-    {
-      schema: { response: { 200: installationsListResponseSchema } },
-      config: { adminAction: "content.installations.read" },
-    },
-    () => ({ installations: Object.values(engine.content.installations) }),
+  admin.openapi(
+    createRoute({
+      method: "get",
+      path: "/content/installations",
+      middleware: requires("content.installations.read"),
+      responses: { 200: returns(installationsListResponseSchema) },
+    }),
+    (c) =>
+      c.json(
+        installationsListResponseSchema.parse({
+          installations: Object.values(engine.content.installations),
+        }),
+        200,
+      ),
   );
 
-  admin.put(
-    "/content/installations/:id",
-    {
-      schema: {
+  admin.openapi(
+    createRoute({
+      method: "put",
+      path: "/content/installations/{id}",
+      middleware: requires("content.installations.write"),
+      request: {
         params: idParamSchema,
-        body: upsertInstallationSchema,
-        response: { 200: installationsListResponseSchema },
+        body: accepts(upsertInstallationSchema),
       },
-      config: { adminAction: "content.installations.write" },
-    },
-    async (request) => {
-      const { id } = request.params;
+      responses: { 200: returns(installationsListResponseSchema) },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
       const isNew = !(id in engine.content.installations);
-      const installation: ContentInstallation = { id, ...request.body };
+      const installation: ContentInstallation = { id, ...c.req.valid("json") };
       await repo.saveInstallation(installation);
       await engine.loadContent();
 
-      const actor = request.adminAccount!;
+      const actor = c.var.adminAccount;
       await recordAuditEntry({
         actorAccountId: actor.id,
         actorEmail: actor.email,
@@ -617,7 +723,12 @@ export function registerContentRoutes(
         targetId: id,
         reason: isNew ? "création" : "modification",
       });
-      return { installations: Object.values(engine.content.installations) };
+      return c.json(
+        installationsListResponseSchema.parse({
+          installations: Object.values(engine.content.installations),
+        }),
+        200,
+      );
     },
   );
 
@@ -631,35 +742,40 @@ export function registerContentRoutes(
   // moitié « effets », si bien qu'une requête tentant de corriger une entrée de génération
   // est refusée par le contrat avant d'atteindre la base. La frontière de l'ADR n'est donc
   // pas une convention à respecter, c'est une validation.
-  admin.get(
-    "/content/astro",
-    {
-      schema: { response: { 200: astroListResponseSchema } },
-      config: { adminAction: "content.astro.read" },
-    },
-    () => ({ astro: astroRows(engine.content.astro) }),
+  admin.openapi(
+    createRoute({
+      method: "get",
+      path: "/content/astro",
+      middleware: requires("content.astro.read"),
+      responses: { 200: returns(astroListResponseSchema) },
+    }),
+    (c) =>
+      c.json(
+        astroListResponseSchema.parse({
+          astro: astroRows(engine.content.astro),
+        }),
+        200,
+      ),
   );
 
-  admin.put(
-    "/content/astro/:family/:id",
-    {
-      schema: {
-        params: astroParamsSchema,
-        body: upsertAstroSchema,
-        response: { 200: astroListResponseSchema },
-      },
-      config: { adminAction: "content.astro.write" },
-    },
-    async (request) => {
-      const { family, id } = request.params;
+  admin.openapi(
+    createRoute({
+      method: "put",
+      path: "/content/astro/{family}/{id}",
+      middleware: requires("content.astro.write"),
+      request: { params: astroParamsSchema, body: accepts(upsertAstroSchema) },
+      responses: { 200: returns(astroListResponseSchema) },
+    }),
+    async (c) => {
+      const { family, id } = c.req.valid("param");
       // `family` arrive en double — dans le chemin et dans le corps, où le schéma en fait
       // le discriminant. Le chemin fait foi, et le corps ne garde que le correctif.
-      const { family: _bodyFamily, ...payload } = request.body;
+      const { family: _bodyFamily, ...payload } = c.req.valid("json");
       const isNew = !(id in (engine.content.astro[family] ?? {}));
       await repo.saveAstro(family, id, payload);
       await engine.loadContent();
 
-      const actor = request.adminAccount!;
+      const actor = c.var.adminAccount;
       await recordAuditEntry({
         actorAccountId: actor.id,
         actorEmail: actor.email,
@@ -668,7 +784,12 @@ export function registerContentRoutes(
         targetId: `${family}/${id}`,
         reason: isNew ? "création" : "modification",
       });
-      return { astro: astroRows(engine.content.astro) };
+      return c.json(
+        astroListResponseSchema.parse({
+          astro: astroRows(engine.content.astro),
+        }),
+        200,
+      );
     },
   );
 }

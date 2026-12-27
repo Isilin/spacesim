@@ -20,7 +20,7 @@ Workspaces pnpm, TypeScript partout :
   tirés (`list_files`/`get_file`) et implémentés en camelCase CSS Modules — le seed reste la
   référence visuelle, pas le gabarit d'implémentation littéral — puis repoussés en preview pour
   revue.
-- **`apps/server`** — Fastify + WebSocket, moteur de tick, Postgres (Drizzle en prod, PGlite en
+- **`apps/server`** — Hono + WebSocket, moteur de tick, Postgres (Drizzle en prod, PGlite en
   tests). Serveur autoritaire.
 - **`apps/web`** — client joueur, React + Vite + React Router, port 5173. État poussé par
   WebSocket centralisé dans un store Zustand (`state/game-store.ts`), navigation par URL
@@ -160,8 +160,8 @@ POST /dev/armfleet     {"empireId": "…", "systemId": "…", "ships": {…}} # 
 
 ### `/api/admin/*`
 
-Même socle de services applicatifs que l'API publique. Garde Fastify `adminGuard`
-(fail-closed si une route omet son `adminAction`), matrice `ROLE_PERMISSIONS`
+Même socle de services applicatifs que l'API publique. Garde `requires(action)` sur
+chaque route (`contract.test.ts` parcourt la spec et échoue si une route l'oublie), matrice `ROLE_PERMISSIONS`
 (`packages/protocol/src/admin.ts`), audit des mutations (pas des lectures) dans
 `admin_audit_log`.
 
@@ -172,8 +172,9 @@ silencieux) : `PORT`, `DATABASE_URL` (`postgres://…` en prod, sinon `SPACESIM_
 PGlite), `NODE_ENV`, `LOG_LEVEL`, `CORS_ORIGIN`, `RATE_LIMIT_MAX`, `DEV_ROUTES`,
 `SPACESIM_BOOTSTRAP` — convention `z.enum(["0","1"])` pour les flags booléens. Les routes
 `/dev/*` sont à double verrou : jamais actives en prod sauf `DEV_ROUTES=1` explicite.
-`@fastify/rate-limit` et `@fastify/cors` sont enregistrés dans `http/app.ts` ; les logs pino
-masquent l'en-tête `authorization`.
+Quotas, CORS, en-têtes de sécurité et taille de corps se posent dans `http/app.ts`. Les requêtes
+ne sont pas journalisées, seulement les erreurs, et sans leur chaîne de requête : `/ws?session=`
+porte un jeton.
 
 Sauvegarde de l'univers officiel : `scripts/backup.sh` (`pg_dump -Fc`, horodaté) — voir
 l'en-tête du script pour l'usage exact (y compris via `docker compose exec postgres` en dev, le

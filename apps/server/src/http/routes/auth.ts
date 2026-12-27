@@ -1,4 +1,3 @@
-import type { FastifyInstance } from "fastify";
 import {
   bearerToken,
   login,
@@ -9,6 +8,8 @@ import {
 } from "../../auth.js";
 import { config } from "../../config.js";
 import type { GameEngine } from "../../game.js";
+import { clientIp, readBody, type App } from "../context.js";
+import { rateLimit } from "../rate-limit.js";
 
 /** Corps de réponse commun à l'inscription et à la connexion. */
 function authPayload(
@@ -29,80 +30,70 @@ function authPayload(
   };
 }
 
-/** Quota `@fastify/rate-limit` strict (chantier 20.5), en plus du blocage par IP
- *  déjà géré par `auth.ts` (`isRateLimited`, sur les échecs seulement). */
-const STRICT_AUTH_LIMIT = {
-  rateLimit: { max: config.authRateLimitMax, timeWindow: "1 minute" },
-};
-
 // ── Comptes (chantier 8) ─────────────────────────────────────────────────────
-export function registerAuthRoutes(
-  app: FastifyInstance,
-  engine: GameEngine,
-): void {
-  app.post(
-    "/auth/register",
-    { config: STRICT_AUTH_LIMIT },
-    async (request, reply) => {
-      const { email, password, empireName } = (request.body ?? {}) as {
-        email?: string;
-        password?: string;
-        empireName?: string;
-      };
-      const result = await register(email ?? "", password ?? "", request.ip);
-      if (!result.ok) return reply.code(400).send({ error: result.error });
-      // L'empire naît avec le compte : une inscription = un empire dans l'univers partagé.
-      if (!engine.createEmpireForAccount(result.account.id, empireName)) {
-        return reply.code(503).send({
+export function registerAuthRoutes(app: App, engine: GameEngine): void {
+  // Quota strict (chantier 20.5), un compteur par route, en plus du blocage par IP déjà
+  // géré par `auth.ts` (`isRateLimited`, sur les échecs seulement).
+  const strict = () => rateLimit(config.authRateLimitMax);
+
+  app.post("/auth/register", strict(), async (c) => {
+    const { email, password, empireName } = await readBody<{
+      email: string;
+      password: string;
+      empireName: string;
+    }>(c);
+    const result = await register(email ?? "", password ?? "", clientIp(c));
+    if (!result.ok) return c.json({ error: result.error }, 400);
+    // L'empire naît avec le compte : une inscription = un empire dans l'univers partagé.
+    if (!engine.createEmpireForAccount(result.account.id, empireName)) {
+      return c.json(
+        {
           error: "Univers plein — aucune planète d'accueil disponible",
-        });
-      }
-      return authPayload(engine, result);
-    },
-  );
-
-  app.post(
-    "/auth/login",
-    { config: STRICT_AUTH_LIMIT },
-    async (request, reply) => {
-      const { email, password, locale } = (request.body ?? {}) as {
-        email?: string;
-        password?: string;
-        locale?: string;
-      };
-      const result = await login(
-        email ?? "",
-        password ?? "",
-        request.ip,
-        locale,
+        },
+        503,
       );
-      if (!result.ok) return reply.code(401).send({ error: result.error });
-      // Compte sans empire (partie réinitialisée sous lui) : on lui en refait un.
-      if (!engine.empireForAccount(result.account.id)) {
-        engine.createEmpireForAccount(result.account.id);
-      }
-      return authPayload(engine, result);
-    },
-  );
-
-  app.post("/auth/logout", async (request) => {
-    const token = bearerToken(request.headers.authorization);
-    if (token) await revokeSession(token);
-    return { ok: true };
+    }
+    return c.json(authPayload(engine, result));
   });
 
-  app.get("/auth/me", async (request, reply) => {
-    const account = await resolveSession(
-      bearerToken(request.headers.authorization),
+  app.post("/auth/login", strict(), async (c) => {
+    const { email, password, locale } = await readBody<{
+      email: string;
+      password: string;
+      locale: string;
+    }>(c);
+    const result = await login(
+      email ?? "",
+      password ?? "",
+      clientIp(c),
+      locale,
     );
-    if (!account) return reply.code(401).send({ error: "Session expirée" });
+    if (!result.ok) return c.json({ error: result.error }, 401);
+    // Compte sans empire (partie réinitialisée sous lui) : on lui en refait un.
+    if (!engine.empireForAccount(result.account.id)) {
+      engine.createEmpireForAccount(result.account.id);
+    }
+    return c.json(authPayload(engine, result));
+  });
+
+  app.post("/auth/logout", async (c) => {
+    const token = bearerToken(c.req.header("authorization"));
+    if (token) await revokeSession(token);
+    return c.json({ ok: true });
+  });
+
+  app.get("/auth/me", async (c) => {
+    const account = await resolveSession(
+      bearerToken(c.req.header("authorization")),
+    );
+    if (!account) return c.json({ error: "Session expirée" }, 401);
     const empire = engine.empireForAccount(account.id);
-    return {
+    return c.json({
       email: account.email,
       role: account.role,
       empire: empire
         ? { id: empire.id, name: empire.name, color: empire.color }
         : null,
-    };
+    });
   });
 }

@@ -397,7 +397,7 @@ export class GameEngine {
     return this.notifier.onChange(listener);
   }
 
-  /** Remplace le logger console par défaut — appelé une fois au boot avec le logger Fastify. */
+  /** Remplace le logger console par défaut — appelé une fois au boot avec celui du serveur. */
   setLogger(logger: Logger): void {
     this.logger = logger;
   }

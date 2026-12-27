@@ -14,7 +14,7 @@ Design et roadmap : [docs/design.md](docs/design.md). Référence technique prof
   runtime.
 - `packages/protocol` — contrats HTTP/WS, schémas Zod. Dépend de `shared`, jamais l'inverse.
 - `packages/ui` — design system HUD (CSS Modules), agnostique de `game-store`/`protocol`.
-- `apps/server` — Fastify + WebSocket, moteur de tick, Postgres. Serveur autoritaire, toute la
+- `apps/server` — Hono + WebSocket, moteur de tick, Postgres. Serveur autoritaire, toute la
   simulation vit ici.
 - `apps/web` — client joueur (port 5173).
 - `apps/admin` — client d'administration (port 5174), mêmes `protocol`/`ui`, auth identique

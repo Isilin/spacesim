@@ -1,8 +1,6 @@
 import { astroOverridesResponseSchema } from "@spacesim/protocol";
-import type { FastifyInstance } from "fastify";
-import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import type { GameEngine } from "../../game.js";
-import type { ZodFastifyInstance } from "../zod-fastify.js";
+import type { App } from "../context.js";
 
 /**
  * Publication du contenu astronomique au client joueur (chantier 45.4).
@@ -33,20 +31,14 @@ import type { ZodFastifyInstance } from "../zod-fastify.js";
  * Pas d'authentification : c'est du contenu de jeu, visible de toute façon en jouant, et le
  * client en a besoin avant même de se connecter pour rendre l'écran de sélection.
  */
-export function registerContentRoutes(
-  app: FastifyInstance,
-  engine: GameEngine,
-): void {
-  const typed: ZodFastifyInstance = app.withTypeProvider<ZodTypeProvider>();
-  typed.get(
-    "/api/content/astro",
-    { schema: { response: { 200: astroOverridesResponseSchema } } },
-    (_request, reply) => {
-      // Court, et volontairement : une édition d'admin doit se voir au rechargement suivant,
-      // pas le lendemain. `max-age` couvre la rafale de requêtes d'un chargement de page,
-      // rien de plus.
-      reply.header("cache-control", "public, max-age=60");
-      return { astro: engine.content.astro };
-    },
-  );
+export function registerContentRoutes(app: App, engine: GameEngine): void {
+  app.get("/api/content/astro", (c) => {
+    // Court, et volontairement : une édition d'admin doit se voir au rechargement suivant,
+    // pas le lendemain. `max-age` couvre la rafale de requêtes d'un chargement de page,
+    // rien de plus.
+    c.header("cache-control", "public, max-age=60");
+    return c.json(
+      astroOverridesResponseSchema.parse({ astro: engine.content.astro }),
+    );
+  });
 }

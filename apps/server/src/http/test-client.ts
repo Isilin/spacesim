@@ -1,5 +1,5 @@
-import type { AddressInfo } from "node:net";
-import type { buildApp } from "./app.js";
+import type { App } from "./context.js";
+import { listen as listenOn } from "./server.js";
 
 /**
  * Seul point des tests HTTP qui connaît le framework (chantier 51.2).
@@ -7,7 +7,7 @@ import type { buildApp } from "./app.js";
  * Deux cents appels passaient par `app.inject`, l'API de test de Fastify : la suite censée
  * juger un changement de framework en dépendait elle-même.
  */
-export type TestApp = Awaited<ReturnType<typeof buildApp>>;
+export type TestApp = App;
 
 export interface TestRequest {
   method: "GET" | "HEAD" | "POST" | "PUT" | "DELETE" | "OPTIONS";
@@ -30,16 +30,19 @@ export async function send(
   app: TestApp,
   { method, url, headers, payload }: TestRequest,
 ): Promise<TestResponse> {
-  const res = await app.inject({
+  const res = await app.request(url, {
     method,
-    url,
-    headers,
-    payload: payload as object | undefined,
+    headers: {
+      ...(payload === undefined ? {} : { "content-type": "application/json" }),
+      ...headers,
+    },
+    body: payload === undefined ? undefined : JSON.stringify(payload),
   });
+  const body = await res.text();
   return {
-    statusCode: res.statusCode,
-    headers: res.headers as Record<string, string | undefined>,
-    json: () => res.json(),
+    statusCode: res.status,
+    headers: Object.fromEntries(res.headers),
+    json: () => JSON.parse(body),
   };
 }
 
@@ -47,12 +50,6 @@ export async function send(
 export async function listen(
   app: TestApp,
 ): Promise<{ url: string; close: () => Promise<void> }> {
-  await app.listen({ port: 0, host: "127.0.0.1" });
-  const { port } = app.server.address() as AddressInfo;
-  return {
-    url: `http://127.0.0.1:${port}`,
-    close: async () => {
-      await app.close();
-    },
-  };
+  const { port, close } = await listenOn(app, { port: 0, host: "127.0.0.1" });
+  return { url: `http://127.0.0.1:${port}`, close };
 }

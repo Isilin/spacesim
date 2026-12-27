@@ -1,11 +1,10 @@
 # Image de PRODUCTION du serveur de jeu (chantier 49).
 #
 # `apps/server` n'a pas de build, et n'en aura pas : il tourne depuis ses sources.
-# Six obstacles concrets écartent le bundling, tous vérifiés — le dossier de migrations
+# Cinq obstacles concrets écartent le bundling, tous vérifiés — le dossier de migrations
 # résolu en relatif d'`import.meta.url` et lu par `fs` dans drizzle, le WASM de PGlite,
-# les pairs optionnels de `pg` et `drizzle-orm`, l'identité des greffons Fastify, les
-# paquets du workspace exportés en TypeScript brut, et un défaut de chemin relatif au
-# répertoire courant. Voir docs/adr/0023.
+# les pairs optionnels de `pg` et `drizzle-orm`, les paquets du workspace exportés en TypeScript
+# brut, et un défaut de chemin relatif au répertoire courant. Voir docs/adr/0023.
 #
 # Ce qui manquait n'était donc pas un build mais un chemin d'EXÉCUTION reproductible :
 # une image autonome, sans bind mount ni volume de node_modules, qui démarre le serveur
