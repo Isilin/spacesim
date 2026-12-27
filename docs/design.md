@@ -1357,7 +1357,11 @@ qu'un agent ne peut pas produire lui-même. Prochaine action à leur déblocage 
 directement à 27.10 (le schéma 27.9 est déjà prêt) et 27.12 (la mesure de tick 27.5 est déjà en
 place pour la première métrique custom).
 
-## Chantier 28 — Effect.ts, apprentissage en conditions réelles (04/08/2026)
+## Chantier 28 — Effect.ts, apprentissage en conditions réelles (04/08/2026, clos sans suite)
+
+**Clos sans suite le 27/12/2026, avec les chantiers 29 (AdonisJS) et 30 (remplacement de
+`composeEngine`)**, qui en dépendaient. Aucune étape n'a été committée. Raisons dans l'ADR
+[0025](adr/0025-hono-comme-couche-http.md). Le plan ci-dessous reste pour mémoire.
 
 Chantier 27 avait explicitement écarté Effect.ts comme couche systémique (voir sa note de fin
 d'intro, révisée pour pointer ici). Décision révisée : réintroduction dans un but principal
@@ -3925,3 +3929,48 @@ corps et la sélection par le nom, les corps en rotation.
 
 `GENERATOR_VERSION` passe de 12 à 13 : seules les habitabilités des planètes verrouillées sur
 leur étoile changent, et le diff de la fixture n'en montre que deux, avec les empreintes.
+
+## Chantier 51 — Hono à la place de Fastify (planification 27/12/2026)
+
+SpaceSim rejoint la pile HTTP des autres projets de l'équipe. Décision et alternatives dans l'ADR
+[0025](adr/0025-hono-comme-couche-http.md). Le contrat observable ne change pas : ce sont des tests
+écrits contre Fastify, et passés avant le portage, qui le disent.
+
+- [ ] **51.1** — Ménage : chantiers 28 à 30 clos, ADR 0005 remplacée.
+- [ ] **51.2** — Les tests HTTP ne parlent plus `app.inject` mais une requête indépendante du
+  framework ; caractérisation de ce qu'aucun test ne tenait (formes d'erreur, taille de corps,
+  champs retirés des réponses, WebSocket).
+- [ ] **51.3** — Portage des routes, du WebSocket et des greffons ; Fastify sort du dépôt.
+- [ ] **51.4** — Client admin régénéré, sans écart inexpliqué.
+
+## Chantier 52 — Mise en ligne sur Coolify (planification 27/12/2026)
+
+SpaceSim tourne sur le VPS partagé, à côté des autres projets : image construite par GitHub Actions,
+poussée sur GHCR, déployée par Coolify. Deux univers séparés, chacun avec son Postgres : un de
+développement, qu'on peut jeter, et l'officiel, qu'on ne jette jamais.
+
+**Pas de base Neon** : le serveur écrit à chaque tick, joueurs connectés ou non, donc une base
+facturée au temps d'activité ne s'endort jamais.
+
+### Ce que la mesure a dit avant de commencer
+
+Univers neuf : 17 Mo ; une galaxie : environ 2 Mo ; 39 empires après 41 h simulées : 42 Mo. Le
+disque n'est pas une contrainte. En revanche les contrats et objectifs clos ne sont **jamais**
+supprimés : environ 460 contrats PNJ par jour restent en base, en mémoire, et partent à chaque
+joueur à chaque tick. À corriger avant toute mise en ligne.
+
+- [ ] **52.1** — Purge des contrats clos (une fois leurs livraisons arrivées) et des objectifs clos
+  (sauf le dernier de chaque empire, qui porte le délai avant le suivant).
+- [ ] **52.2** — Un seul serveur par univers : verrou consultatif Postgres au démarrage.
+- [ ] **52.3** — Arrêt propre sur SIGTERM : les écritures en attente partent avant la sortie.
+- [ ] **52.4** — Vraie adresse du client derrière le proxy, pour les quotas et le blocage par IP ;
+  spec OpenAPI fermée en production.
+- [ ] **52.5** — Une seule image : serveur, client joueur, admin sur `/admin`, sonde de santé. La CI
+  l'amorce et la redémarre sur un vrai Postgres.
+- [ ] **52.6** — Livraison : branches `develop` et `main`, release-please, GHCR vers Coolify.
+- [ ] **52.7** — `spacesim-dev` en ligne ; previews Vercel du client pointées dessus et nettoyées
+  automatiquement (à la suppression de la branche, plus un balayage hebdomadaire).
+- [ ] **52.8** — Relevés sur le VPS (mémoire, durée de tick, écritures) et restauration de
+  sauvegarde essayée pour de vrai.
+- [ ] **52.9** — Ouverture officielle, **sur feu vert explicite seulement** : amorçage unique,
+  retrait de `SPACESIM_BOOTSTRAP`, rôle admin, décision sur l'inscription ouverte.
