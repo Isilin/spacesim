@@ -47,7 +47,7 @@ Design et roadmap : [docs/design.md](docs/design.md). Référence technique prof
   épingle), le format, le lint type-aware et l'orchestration. Il n'y a plus ni Biome, ni
   `pnpm -r`, ni `tsc --noEmit`. Voir [ADR 0022](docs/adr/0022-vite-plus-comme-chaine-unique.md).
 - **Le serveur n'est pas empaqueté** — il tourne depuis ses sources, y compris en
-  production (`Dockerfile.server`, tâche `start`). Six obstacles écartent le bundling ;
+  production (`Dockerfile.server`, qui porte aussi les deux clients construits). Six obstacles écartent le bundling ;
   la porte de réouverture est `vp pack` sur les paquets du workspace. Voir
   [ADR 0023](docs/adr/0023-le-serveur-tourne-depuis-ses-sources.md).
 - Code en anglais, UI en français.
@@ -87,7 +87,7 @@ docker compose run --rm test       # tests unitaires
 docker compose run --rm typecheck
 docker compose run --rm e2e        # Playwright (contre un BUILD, pas le serveur de dev)
 
-docker compose --profile prod up server_prod   # le serveur en conditions de production
+docker compose --profile prod up server_prod   # l'image de production : jeu sur /, admin sur /admin
 ```
 
 Les services `test`/`typecheck`/`e2e`/`loadtest` sont en profil `tools` : après toute

@@ -4,6 +4,7 @@ import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z, type ZodType } from "zod";
 import type { Account } from "../auth.js";
+import { config } from "../config.js";
 
 export interface AppEnv {
   /** Absent quand un test appelle `app.request` sans serveur Node derrière. */
@@ -33,6 +34,12 @@ export function createRouter(): App {
 
 /** Adresse du client, pour les quotas et le blocage par IP. */
 export function clientIp(c: Context<AppEnv>): string {
+  // La DERNIÈRE adresse est celle que notre proxy a vue. Les précédentes viennent du client,
+  // qui peut y écrire ce qu'il veut.
+  const forwarded = config.trustProxy
+    ? c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim()
+    : undefined;
+  if (forwarded) return forwarded;
   return c.env?.incoming?.socket.remoteAddress ?? "?";
 }
 

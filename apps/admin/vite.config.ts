@@ -2,6 +2,9 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  // Le serveur de jeu sert l'admin sous /admin (chantier 52.5). Même adresse en dev, où
+  // Vite y redirige la racine.
+  base: "/admin/",
   plugins: [react()],
   run: {
     tasks: {

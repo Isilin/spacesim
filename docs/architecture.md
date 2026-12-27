@@ -169,7 +169,7 @@ chaque route (`contract.test.ts` parcourt la spec et échoue si une route l'oubl
 
 Validé par Zod au premier import (erreurs lisibles immédiatement plutôt que des `undefined`
 silencieux) : `PORT`, `DATABASE_URL` (`postgres://…` en prod, sinon `SPACESIM_DB`/chemin
-PGlite), `NODE_ENV`, `LOG_LEVEL`, `CORS_ORIGIN`, `RATE_LIMIT_MAX`, `DEV_ROUTES`,
+PGlite), `NODE_ENV`, `LOG_LEVEL`, `CORS_ORIGIN`, `RATE_LIMIT_MAX`, `TRUST_PROXY`, `CLIENTS_DIR`, `DEV_ROUTES`,
 `SPACESIM_BOOTSTRAP` — convention `z.enum(["0","1"])` pour les flags booléens. Les routes
 `/dev/*` sont à double verrou : jamais actives en prod sauf `DEV_ROUTES=1` explicite.
 Quotas, CORS, en-têtes de sécurité et taille de corps se posent dans `http/app.ts`. Les requêtes
@@ -205,14 +205,23 @@ dans `node_modules/.pnpm-store` et qu'une tête déjà réattribuée peut garder
 Deux volumes s'ajoutent : `vp_toolchain` (sinon Node serait retéléchargé à chaque `run`) et le
 cache navigateur, passé de `/root` à `/home/vp`.
 
-**Mise en production du serveur** (chantier 49) : `Dockerfile.server` construit une image
-autonome — sans bind mount ni volume de `node_modules` — qui exécute les SOURCES via la
-tâche `start` (`tsx src/index.ts`). Le serveur n'est pas empaqueté, et ne le sera pas :
-voir [ADR 0023](adr/0023-le-serveur-tourne-depuis-ses-sources.md) pour les six obstacles.
-Le service Compose `server_prod` (profil `prod`) le fait tourner localement contre le
-Postgres de dev. `NODE_ENV=production` fait passer le boot par `GameEngine.load()` : sur
-une base vide, le démarrage échoue — créer l'univers demande `SPACESIM_BOOTSTRAP=1`
-explicite. Un job de CI vérifie les deux moitiés à chaque PR.
+**Mise en production** (chantiers 49 et 52) : `Dockerfile.server` construit une seule image, qui
+sert le jeu sur `/`, l'admin sur `/admin` et l'API. Les clients sont construits, le serveur
+exécute ses SOURCES par `tsx` : voir
+[ADR 0023](adr/0023-le-serveur-tourne-depuis-ses-sources.md) pour les six obstacles à un
+bundle. Le service Compose `server_prod` (profil `prod`) la fait tourner contre le Postgres de
+dev. `scripts/smoke-image.sh <image>` la prouve sur un Postgres jetable, en local comme en CI.
+
+- **Amorçage** : `NODE_ENV=production` fait passer le boot par `GameEngine.load()`. Sur une base
+  vide, le démarrage échoue ; créer l'univers demande `SPACESIM_BOOTSTRAP=1`, à retirer ensuite
+  (le serveur refuse aussi de démarrer avec ce drapeau sur un univers existant).
+- **Un seul serveur par univers** : `db/universe-lock.ts` prend un verrou consultatif Postgres
+  avant toute écriture. Un second serveur attend trente secondes, puis renonce. Un serveur qui
+  perd son verrou s'arrête. L'hébergeur ne doit donc pas faire se chevaucher deux versions.
+- **Arrêt** : sur SIGTERM, le serveur ferme les connexions, écrit ce que la mémoire tient encore,
+  puis sort. `node` est le processus principal de l'image pour recevoir ce signal.
+- **`TRUST_PROXY=1`** derrière un proxy inverse, et seulement là : les quotas lisent alors la
+  dernière adresse de `X-Forwarded-For`.
 
 Pas de Node/pnpm natif attendu sur l'hôte : `node_modules` vivent dans des volumes nommés
 (binaires Linux isolés de l'hôte Windows) — **les huit paquets**, `packages/ui` et

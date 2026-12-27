@@ -3979,11 +3979,11 @@ joueur à chaque tick. À corriger avant toute mise en ligne.
 
 - [x] **52.1** — Purge des contrats clos (une fois leurs livraisons arrivées) et des objectifs clos
   (sauf le dernier de chaque empire, qui porte le délai avant le suivant).
-- [ ] **52.2** — Un seul serveur par univers : verrou consultatif Postgres au démarrage.
-- [ ] **52.3** — Arrêt propre sur SIGTERM : les écritures en attente partent avant la sortie.
-- [ ] **52.4** — Vraie adresse du client derrière le proxy, pour les quotas et le blocage par IP ;
+- [x] **52.2** — Un seul serveur par univers : verrou consultatif Postgres au démarrage.
+- [x] **52.3** — Arrêt propre sur SIGTERM : les écritures en attente partent avant la sortie.
+- [x] **52.4** — Vraie adresse du client derrière le proxy, pour les quotas et le blocage par IP ;
   spec OpenAPI fermée en production.
-- [ ] **52.5** — Une seule image : serveur, client joueur, admin sur `/admin`, sonde de santé. La CI
+- [x] **52.5** — Une seule image : serveur, client joueur, admin sur `/admin`, sonde de santé. La CI
   l'amorce et la redémarre sur un vrai Postgres.
 - [ ] **52.6** — Livraison : branches `develop` et `main`, release-please, GHCR vers Coolify.
 - [ ] **52.7** — `spacesim-dev` en ligne ; previews Vercel du client pointées dessus et nettoyées

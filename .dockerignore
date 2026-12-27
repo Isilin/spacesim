@@ -8,3 +8,7 @@ dist
 *.db-shm
 .git
 .env
+.pnpm-store
+**/test-results
+.claude
+docs

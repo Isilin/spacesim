@@ -3,6 +3,8 @@ import { serve } from "@hono/node-server";
 import { WebSocketServer } from "ws";
 import type { App } from "./context.js";
 
+/** Une commande de joueur tient en quelques centaines d'octets ; `ws` en accepte 100 Mio. */
+const MAX_MESSAGE_BYTES = 64 * 1024;
 /** Délai laissé aux clients pour accuser la fermeture avant de couper leur socket. */
 const CLOSE_GRACE_MS = 1_000;
 
@@ -17,7 +19,10 @@ export function listen(
   app: App,
   { port, host }: { port: number; host: string },
 ): Promise<RunningServer> {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: MAX_MESSAGE_BYTES,
+  });
   return new Promise((resolve, reject) => {
     const server = serve(
       { fetch: app.fetch, port, hostname: host, websocket: { server: wss } },
@@ -31,6 +36,8 @@ export function listen(
               for (const socket of wss.clients) socket.close(1001);
               setTimeout(() => {
                 for (const socket of wss.clients) socket.terminate();
+                if ("closeAllConnections" in server)
+                  server.closeAllConnections();
               }, CLOSE_GRACE_MS).unref();
             }),
         }),

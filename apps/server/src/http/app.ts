@@ -5,6 +5,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { config } from "../config.js";
 import type { GameEngine } from "../game.js";
 import { log } from "../log.js";
+import { registerClientAssets, registerClientPages } from "./clients.js";
 import { createRouter, type App } from "./context.js";
 import { rateLimit } from "./rate-limit.js";
 import { registerAdminRoutes } from "./routes/admin/index.js";
@@ -18,11 +19,14 @@ const MAX_BODY_BYTES = 1024 * 1024;
 export interface BuildAppOptions {
   /** Enregistre les routes `/dev/*`. Défaut : `NODE_ENV !== "production"`. */
   devRoutes?: boolean;
+  /** Dossier des clients construits. Défaut : `CLIENTS_DIR`. */
+  clientsDir?: string;
 }
 
 /** Assemble l'application (routes + WS) sans écouter — le boot appelle `listen` séparément. */
 export function buildApp(engine: GameEngine, opts: BuildAppOptions = {}): App {
   const app = createRouter();
+  const clientsDir = opts.clientsDir ?? config.clientsDir;
 
   // En-têtes de sécurité (chantier 27.11), aux valeurs qu'Helmet posait. `styleSrc` élargi :
   // apps/web et packages/ui utilisent des `style={{...}}` inline (ex. point de couleur
@@ -51,6 +55,8 @@ export function buildApp(engine: GameEngine, opts: BuildAppOptions = {}): App {
       allowMethods: ["GET", "HEAD", "POST", "PUT", "DELETE"],
     }),
   );
+  // Avant le quota : une page charge à elle seule des dizaines de fichiers.
+  if (clientsDir) registerClientAssets(app, clientsDir);
   // Global généreux (config, défaut 100/min) ; `/auth/*` a sa propre limite plus stricte,
   // en plus (pas à la place) du blocage par IP déjà géré par `auth.ts` (isRateLimited).
   app.use(rateLimit(config.rateLimitMax));
@@ -80,12 +86,15 @@ export function buildApp(engine: GameEngine, opts: BuildAppOptions = {}): App {
   engine.setLogger(log);
 
   app.get("/health", (c) => c.json({ ok: true, tick: engine.game.tick }));
-  // Spec OpenAPI pour usage interne (orval, 27.8b). Seules les routes déclarées par
-  // `openapi()` y figurent, soit l'API d'admin — la seule qui ait un client généré.
-  app.doc("/documentation/json", {
-    openapi: "3.0.0",
-    info: { title: "SpaceSim admin API", version: "0.1.0" },
-  });
+  // Spec OpenAPI pour usage interne (orval, 27.8b), donc fermée en production. Seules les
+  // routes déclarées par `openapi()` y figurent, soit l'API d'admin — la seule qui ait un
+  // client généré.
+  if (config.nodeEnv !== "production") {
+    app.doc("/documentation/json", {
+      openapi: "3.0.0",
+      info: { title: "SpaceSim admin API", version: "0.1.0" },
+    });
+  }
 
   registerAuthRoutes(app, engine);
   // Contenu publié au client joueur : cachable, sans authentification, hors du fil mesuré
@@ -99,6 +108,7 @@ export function buildApp(engine: GameEngine, opts: BuildAppOptions = {}): App {
     registerDevRoutes(app, engine);
   }
   registerWsRoutes(app, engine);
+  if (clientsDir) registerClientPages(app, clientsDir);
 
   return app;
 }
