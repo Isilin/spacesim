@@ -47,4 +47,8 @@ export class ObjectiveRepository {
   save(objective: Objective): void {
     this.writeSet.upsert("objectives", objective.id, this.toRow(objective));
   }
+
+  remove(id: string): void {
+    this.writeSet.delete("objectives", id);
+  }
 }

@@ -60,4 +60,8 @@ export class ContractRepository {
   save(contract: Contract): void {
     this.writeSet.upsert("contracts", contract.id, this.toRow(contract));
   }
+
+  remove(id: string): void {
+    this.writeSet.delete("contracts", id);
+  }
 }

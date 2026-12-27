@@ -4,6 +4,7 @@ import {
   OBJECTIVE_KINDS,
   OBJECTIVE_REWARD_CREDITS,
 } from "@spacesim/shared";
+import { db, schema } from "../../db/index.js";
 import { GameEngine } from "../../game.js";
 import { resetDb, advanceTicks, summaries } from "../../test-harness.js";
 
@@ -107,5 +108,16 @@ describe("GameEngine — objectifs éphémères (chantier 17)", () => {
         .snapshotForEmpire(empire)
         .objectives.some((o) => o.status === "open"),
     ).toBe(false);
+  });
+
+  it("un seul objectif par empire : le précédent s'efface au tirage suivant (chantier 52.1)", async () => {
+    const engine = await GameEngine.loadOrBootstrap();
+    const empire = engine.defaultEmpireForDev;
+    // D'une traite : `devFastForward` recale l'horloge à chaque appel, ce qui rejouerait le
+    // délai entre deux objectifs.
+    advanceTicks(engine, 3 * 720);
+    expect(engine.snapshotForEmpire(empire).objectives).toHaveLength(1);
+    await engine.flush();
+    expect(await db.select().from(schema.objectives)).toHaveLength(1);
   });
 });

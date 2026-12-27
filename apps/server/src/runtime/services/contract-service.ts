@@ -328,11 +328,25 @@ export class ContractService {
     this.repo.save(contract);
   }
 
-  /** Expire les contrats dépassés et rembourse le séquestre du reliquat non honoré. */
+  /**
+   * Expire les contrats dépassés, rembourse le séquestre du reliquat non honoré, et efface les
+   * contrats clos (chantier 52.1). Rien ne les effaçait : les PNJ en publient des centaines par
+   * jour, et chaque joueur recevait tout l'historique à chaque tick.
+   */
   resolveContracts(t: number): void {
+    // Un convoi en route relit son contrat à l'arrivée, pour livrer et se faire payer.
+    const awaited = new Set<string>();
+    for (const empire of this.runtime.empires.values()) {
+      for (const { contractId } of empire.missionMap.values()) {
+        if (contractId) awaited.add(contractId);
+      }
+    }
     for (const [id, contract] of this.runtime.contractMap) {
-      if (contract.status !== "open" || !isContractExpired(contract, t))
+      if (contract.status !== "open") {
+        if (!awaited.has(id)) this.removeContract(id);
         continue;
+      }
+      if (!isContractExpired(contract, t)) continue;
       const issuer = this.runtime.empires.get(contract.issuerId);
       const colony = issuer?.colonyMap.get(contract.colonyId);
       if (issuer && colony) {
@@ -347,10 +361,19 @@ export class ContractService {
         issuer.colonyMap.set(colony.id, { ...colony, resources });
         this.persistColony(issuer.colonyMap.get(colony.id)!);
       }
-      const next: Contract = { ...contract, status: "expired" };
-      this.runtime.contractMap.set(id, next);
-      this.persistContract(next);
+      if (awaited.has(id)) {
+        const next: Contract = { ...contract, status: "expired" };
+        this.runtime.contractMap.set(id, next);
+        this.persistContract(next);
+      } else {
+        this.removeContract(id);
+      }
     }
+  }
+
+  private removeContract(id: string): void {
+    this.runtime.contractMap.delete(id);
+    this.repo.remove(id);
   }
 
   /** Outil de dev uniquement : décale l'échéance des contrats ouverts (dev-fastforward). */

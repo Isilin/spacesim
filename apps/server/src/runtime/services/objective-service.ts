@@ -98,6 +98,13 @@ export class ObjectiveService {
         status: "open",
         ...spec,
       };
+      // Le précédent n'a plus de rôle : il ne portait que le délai avant ce tirage. Rien ne
+      // l'effaçait, et chaque joueur en accumulait vingt-quatre par jour (chantier 52.1).
+      for (const closed of mine) {
+        if (closed.status === "open") continue;
+        this.runtime.objectiveMap.delete(closed.id);
+        this.repo.remove(closed.id);
+      }
       this.runtime.objectiveMap.set(objective.id, objective);
       this.insertObjective(objective);
     }

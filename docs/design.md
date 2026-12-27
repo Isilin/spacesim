@@ -3977,7 +3977,7 @@ disque n'est pas une contrainte. En revanche les contrats et objectifs clos ne s
 supprimés : environ 460 contrats PNJ par jour restent en base, en mémoire, et partent à chaque
 joueur à chaque tick. À corriger avant toute mise en ligne.
 
-- [ ] **52.1** — Purge des contrats clos (une fois leurs livraisons arrivées) et des objectifs clos
+- [x] **52.1** — Purge des contrats clos (une fois leurs livraisons arrivées) et des objectifs clos
   (sauf le dernier de chaque empire, qui porte le délai avant le suivant).
 - [ ] **52.2** — Un seul serveur par univers : verrou consultatif Postgres au démarrage.
 - [ ] **52.3** — Arrêt propre sur SIGTERM : les écritures en attente partent avant la sortie.
