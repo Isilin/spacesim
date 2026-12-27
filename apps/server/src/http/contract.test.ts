@@ -203,6 +203,40 @@ describe("réponses", () => {
   });
 });
 
+// Avant le test du quota : ses dix échecs bloquent ensuite toute connexion depuis cette adresse.
+describe("inscriptions fermées", () => {
+  const close = (value: boolean) =>
+    Object.assign(config, { registrationClosed: value });
+  afterEach(() => close(false));
+
+  it("refuse un nouveau compte sans rien créer, et laisse entrer un compte existant", async () => {
+    const fresh = buildApp(engine);
+    const attempt = (url: string, email: string) =>
+      send(fresh, {
+        method: "POST",
+        url,
+        payload: { email, password: "orbite-basse-42" },
+      });
+    const counts = async () => [
+      await db.$count(schema.accounts),
+      await db.$count(schema.players),
+    ];
+    const before = await counts();
+    close(true);
+
+    const refused = await attempt("/auth/register", "tardif@exemple.fr");
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json().error).toBeTypeOf("string");
+    expect(await counts()).toEqual(before);
+    const login = await attempt("/auth/login", "admin@exemple.fr");
+    expect(login.statusCode).toBe(200);
+
+    close(false);
+    const accepted = await attempt("/auth/register", "tardif@exemple.fr");
+    expect(accepted.statusCode).toBe(200);
+  });
+});
+
 describe("en-têtes", () => {
   it("sécurité : les valeurs exactes", async () => {
     const { headers } = await send(app, { method: "GET", url: "/health" });

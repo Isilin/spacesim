@@ -49,6 +49,8 @@ const EnvSchema = z.object({
    * `webServer`.
    */
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+  /** Refuse les nouveaux comptes ; ceux qui existent se connectent toujours (chantier 52.9). */
+  REGISTRATION_CLOSED: z.enum(["0", "1"]).optional(),
   // Chaîne plutôt que boolean : les variables d'env sont toujours des chaînes,
   // `z.coerce.boolean()` traiterait "0" comme vrai (chaîne non vide).
   DEV_ROUTES: z.enum(["0", "1"]).optional(),
@@ -84,6 +86,7 @@ export const config = {
   clientsDir: env.CLIENTS_DIR,
   rateLimitMax: env.RATE_LIMIT_MAX,
   authRateLimitMax: env.AUTH_RATE_LIMIT_MAX,
+  registrationClosed: env.REGISTRATION_CLOSED === "1",
   /** Routes `/dev/*` : jamais en prod sauf override explicite (double verrou, chantier 20.5). */
   devRoutes: env.DEV_ROUTES === "1",
   /** Seed d'univers imposée (tests uniquement) — sinon tirage aléatoire au bootstrap. */
