@@ -28,6 +28,9 @@ ok() { echo "ok : $*"; }
 sql() { docker exec "$ID-pg" psql -h 127.0.0.1 -U postgres -d "${2:-spacesim}" -v ON_ERROR_STOP=1 -tAc "$1"; }
 serve() { docker run -d --name "$ID-$1" --network "$ID" -e DATABASE_URL="$URL" "${@:2}" "$IMAGE" >/dev/null; }
 code() { docker exec "$ID-app" wget -S -q -O /dev/null "http://127.0.0.1:3001$1" 2>&1 | awk '/HTTP\//{c=$2} END{print c}'; }
+# Lit tout le flux : `grep -q` sort au premier résultat, et `pipefail` prend alors pour un échec
+# la coupure subie par la commande en amont.
+has() { grep -e "$1" >/dev/null; }
 page() { docker exec "$ID-app" wget -q -O - "http://127.0.0.1:3001$1"; }
 wait_healthy() {
   for _ in $(seq 1 120); do
@@ -51,7 +54,7 @@ sql "CREATE DATABASE spacesim OWNER spacesim" postgres >/dev/null
 
 serve app
 [ "$(docker wait "$ID-app")" != 0 ] || fail "une base vide a démarré sans amorçage explicite"
-docker logs "$ID-app" 2>&1 | grep -q "Aucun univers en base" || fail "mauvaise raison d'échec"
+docker logs "$ID-app" 2>&1 | has "Aucun univers en base" || fail "mauvaise raison d'échec"
 docker rm "$ID-app" >/dev/null
 ok "une base vide refuse de démarrer sans SPACESIM_BOOTSTRAP"
 
@@ -60,9 +63,9 @@ wait_healthy
 ok "l'univers est créé sur demande"
 
 serve rival
-page / | grep -q '<div id="root"' || fail "client joueur absent"
-page /admin/ | grep -q '/admin/assets/' || fail "admin absent"
-asset=$(page / | grep -o '/assets/[^"]*\.js' | head -1)
+page / | has '<div id="root"' || fail "client joueur absent"
+page /admin/ | has '/admin/assets/' || fail "admin absent"
+asset=$(page / | grep -o '/assets/[^"]*\.js' | awk 'NR == 1')
 [ "$(code "$asset")" = 200 ] || fail "$asset"
 for path in /assets/absent.js /documentation/json /dev/grant; do
   [ "$(code "$path")" = 404 ] || fail "$path devrait répondre 404"
@@ -70,7 +73,7 @@ done
 ok "le client et l'admin sont servis, la spec et les triches ne le sont pas"
 
 [ "$(docker wait "$ID-rival")" != 0 ] || fail "deux serveurs sur le même univers"
-docker logs "$ID-rival" 2>&1 | grep -q "Un autre serveur" || fail "mauvaise raison de refus"
+docker logs "$ID-rival" 2>&1 | has "Un autre serveur" || fail "mauvaise raison de refus"
 ok "un second serveur est refusé"
 
 docker stop -t 20 "$ID-app" >/dev/null
