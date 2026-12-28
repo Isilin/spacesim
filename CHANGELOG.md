@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1](https://github.com/Isilin/spacesim/compare/v0.2.0...v0.2.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **web:** une seule copie de react-i18next, quelle que soit la version de React ([2484f2c](https://github.com/Isilin/spacesim/commit/2484f2c6544bbdd603057f41cfdad64dfb38bf8b))
+* **web:** une seule copie de react-i18next, quelle que soit la version de React ([4999c94](https://github.com/Isilin/spacesim/commit/4999c94a9322ef241f49573ef007b0d2fd54147b))
+
 ## [0.2.0](https://github.com/Isilin/spacesim/compare/v0.1.0...v0.2.0) (2026-12-27)
 
 
