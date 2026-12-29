@@ -15,7 +15,7 @@
     "@use-gesture/react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "react-i18next": "^17.0.13",
+    "react-i18next": "^18.0.5",
     "react-router-dom": "^7.18.8",
     "three": "catalog:",
     "zustand": "^5.1.1"
