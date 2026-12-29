@@ -38,3 +38,10 @@ overrides:
   '@esbuild-kit/core-utils>esbuild': ^0.25.0
   # oxfmt fige tinypool 2.1.0 (GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr).
   oxfmt>tinypool: ^2.1.2
+  # vite-plus 0.3.1 fige tout vitest en 4.1.11 (GHSA-qxg6-89mg-rqv8, GHSA-xp26-3454-mjgp). `spy` suit
+  # `mocker` pour n'en garder qu'une copie. À retirer avec la montée de vite-plus.
+  '@vitest/mocker@4.1.11': 4.1.12
+  '@vitest/spy@4.1.11': 4.1.12
+  # typedoc 0.28 (tiré par orval) demande minimatch ^10 (GHSA-g3hv-75wg-m249,
+  # GHSA-c859-jr93-m5j4).
+  typedoc>minimatch: ^11.0.8
