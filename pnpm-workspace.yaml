@@ -29,3 +29,12 @@ catalog:
   # molette entre périphériques et porte le `passive: false` que la carte exige : c'est la
   # seule couche du pilotage caméra qu'aucun test unitaire n'atteint.
   "@use-gesture/react": ^10.3.1
+
+# Correctifs de sécurité de dépendances TRANSITIVES (audit du 2026-12-28), toutes de
+# développement. Chaque ligne se retire quand le paquet parent demande lui-même la version
+# corrigée.
+overrides:
+  # drizzle-kit 0.31 charge encore @esbuild-kit, figé sur esbuild 0.18 (GHSA-67mh-4wv8-2f99).
+  '@esbuild-kit/core-utils>esbuild': ^0.25.0
+  # oxfmt fige tinypool 2.1.0 (GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr).
+  oxfmt>tinypool: ^2.1.2
